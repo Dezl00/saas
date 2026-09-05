@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useOptimistic, useTransition } from "react";
-import { Trash2, AlertTriangle, Loader2, User, Phone, Mail, Megaphone, MegaphoneOff } from "lucide-react";
+import { Trash2, AlertTriangle, Loader2, User, Phone, Mail, Megaphone, MegaphoneOff, Crown } from "lucide-react";
 import { toggleStoreStatus } from "../new/actions/toggle-store-status";
 import { toggleStoreWatermark } from "../actions/toggle-store-watermark";
+import { assignStorePlan } from "../actions/assign-store-plan";
+import toast from "react-hot-toast";
 
 interface StoreActionsProps {
   storeId: string;
@@ -11,11 +13,14 @@ interface StoreActionsProps {
   status: "ACTIVE" | "SUSPENDED" | "DELETED";
   ownerInfo: { name: string; email: string; phone: string };
   showWatermark: boolean;
+  plans: any[];
+  currentPlanId: string | null;
 }
 
-export function StoreActions({ storeId, storeName, status, ownerInfo, showWatermark }: StoreActionsProps) {
+export function StoreActions({ storeId, storeName, status, ownerInfo, showWatermark, plans, currentPlanId }: StoreActionsProps) {
   const [isPending, startTransition] = useTransition();
   const [isWatermarkPending, startWatermarkTransition] = useTransition();
+  const [isPlanPending, startPlanTransition] = useTransition();
   
   const [optimisticStatus, addOptimisticStatus] = useOptimistic(
     status,
@@ -29,7 +34,9 @@ export function StoreActions({ storeId, storeName, status, ownerInfo, showWaterm
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showOwnerModal, setShowOwnerModal] = useState(false);
+  const [showPlanModal, setShowPlanModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [selectedPlanId, setSelectedPlanId] = useState(currentPlanId || "");
 
   const isActive = optimisticStatus === "ACTIVE";
 
@@ -57,10 +64,75 @@ export function StoreActions({ storeId, storeName, status, ownerInfo, showWaterm
     });
   };
 
+  const handleAssignPlan = () => {
+    if (!selectedPlanId) return;
+    startPlanTransition(async () => {
+      const res = await assignStorePlan(storeId, selectedPlanId);
+      if (res.error) {
+        toast.error(res.error);
+      } else {
+        toast.success("تم تغيير الباقة بنجاح");
+        setShowPlanModal(false);
+      }
+    });
+  };
+
   if (status === "DELETED") return null;
 
   return (
     <div className="flex items-center gap-4">
+      {/* Plan Assign Button */}
+      <button
+        onClick={() => setShowPlanModal(true)}
+        className="p-2 rounded-[24px] hover:bg-warning-50 text-surface-800/50 hover:text-warning-600 transition-colors"
+        title="تغيير الباقة"
+      >
+        <Crown className="w-5 h-5" />
+      </button>
+
+      {/* Plan Modal */}
+      {showPlanModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/50 ">
+          <div className="bg-white rounded-[24px] w-full max-w-sm  p-6 animate-fade-in relative">
+            <button onClick={() => setShowPlanModal(false)} className="absolute top-4 left-4 text-surface-400 hover:text-surface-900">
+              ✕
+            </button>
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-warning-100 text-warning-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Crown className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-bold text-surface-950">تغيير الباقة</h3>
+              <p className="text-surface-500 text-sm mt-1">{storeName}</p>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-surface-950 mb-2">اختر الباقة</label>
+                <select 
+                  value={selectedPlanId}
+                  onChange={(e) => setSelectedPlanId(e.target.value)}
+                  className="w-full px-4 py-3 bg-surface-50 border border-surface-200 rounded-[16px] text-surface-950 focus:border-primary-500 outline-none"
+                >
+                  <option value="" disabled>اختر باقة...</option>
+                  {plans.map((p: any) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button
+              onClick={handleAssignPlan}
+              disabled={isPlanPending || !selectedPlanId}
+              className="w-full flex items-center justify-center gap-2 mt-6 px-4 py-3 bg-primary-600 text-white font-bold rounded-[24px] hover:bg-primary-700 transition-colors disabled:opacity-70"
+            >
+              {isPlanPending ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+              تأكيد التغيير
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Watermark/Ad Toggle Button */}
       <button
         onClick={handleToggleWatermark}

@@ -53,7 +53,7 @@ export async function submitPaymentRequestAction(prevState: any, formData: FormD
       }
     });
 
-    revalidatePath("/dashboard/billing");
+    revalidatePath("/dashboard/settings/billing");
     revalidatePath("/admin/payment-requests");
     
     return { success: true };

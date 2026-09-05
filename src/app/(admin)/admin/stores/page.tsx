@@ -10,15 +10,22 @@ export default async function AdminStoresPage(props: { searchParams: Promise<{ s
   const searchParams = await props.searchParams;
   const statusFilter = searchParams.status;
 
-  const stores = await prisma.store.findMany({
-    where: statusFilter ? { status: statusFilter as any } : undefined,
-    include: {
-      user: { select: { name: true, email: true, phone: true } },
-      _count: { select: { orders: true, menuItems: true, categories: true } },
-      domains: { where: { status: 'CONNECTED' }, take: 1 }
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const [stores, plans] = await Promise.all([
+    prisma.store.findMany({
+      where: statusFilter ? { status: statusFilter as any } : undefined,
+      include: {
+        user: { select: { name: true, email: true, phone: true } },
+        _count: { select: { orders: true, menuItems: true, categories: true } },
+        domains: { where: { status: 'CONNECTED' }, take: 1 },
+        subscription: { include: { plan: true } }
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.plan.findMany({
+      where: { isActive: true },
+      orderBy: { price: "asc" }
+    })
+  ]);
 
   return (
     <div className="space-y-8">
@@ -81,6 +88,11 @@ export default async function AdminStoresPage(props: { searchParams: Promise<{ s
                       {store.domains[0] ? store.domains[0].name : `${store.subdomain}.${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'almenu.pro'}`}
                     </p>
                   )}
+                  {store.subscription?.plan && (
+                    <p className="text-xs text-surface-500 mt-1 font-medium">
+                      الباقة: <span className="font-bold text-surface-900">{store.subscription.plan.name}</span>
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -105,8 +117,6 @@ export default async function AdminStoresPage(props: { searchParams: Promise<{ s
                   <p className="text-xs text-surface-800/50">طلبات</p>
                 </div>
               </div>
-
-              {/* We'll handle status within StoreActions to avoid redundancy, but we can keep the badge if we want. Let's remove the old status badge as StoreActions now renders 'نشط' or 'موقوف'. */}
 
               {/* Actions */}
               <div className="flex items-center gap-2">
@@ -137,6 +147,8 @@ export default async function AdminStoresPage(props: { searchParams: Promise<{ s
                   status={store.status} 
                   ownerInfo={{ name: store.user.name, email: store.user.email, phone: store.user.phone || '' }} 
                   showWatermark={store.showWatermark}
+                  plans={plans}
+                  currentPlanId={store.subscription?.planId || null}
                 />
               </div>
             </div>

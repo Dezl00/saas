@@ -17,7 +17,7 @@ export function CheckoutForm({ planId, methods, storeId }: { planId: string, met
   useEffect(() => {
     if (state?.success) {
       toast.success("تم رفع طلب الدفع بنجاح. سنقوم بمراجعته قريباً.");
-      router.push("/dashboard/billing");
+      router.push("/dashboard/settings/billing");
     } else if (state?.error) {
       toast.error(state.error);
     }
