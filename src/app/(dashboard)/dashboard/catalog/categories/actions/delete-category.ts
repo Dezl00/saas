@@ -19,13 +19,7 @@ export async function deleteCategory(categoryId: string) {
       return { error: "غير مصرح لك بحذف هذا القسم" };
     }
 
-    const itemsCount = await prisma.menuItem.count({
-      where: { categoryId },
-    });
-
-    if (itemsCount > 0) {
-      return { error: "لا يمكن حذف القسم! يحتوي على منتجات ويجب إفراغه أولاً." };
-    }
+    // Products will be deleted automatically due to Prisma's onDelete: Cascade
 
     await prisma.category.delete({
       where: { id: categoryId },

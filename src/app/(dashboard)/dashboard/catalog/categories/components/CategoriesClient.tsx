@@ -35,7 +35,8 @@ interface CategoriesClientProps {
 export function CategoriesClient({ initialCategories, storeId }: CategoriesClientProps) {
   const [categories, setCategories] = useState(initialCategories);
   const [isPending, startTransition] = useTransition();
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [editCategoryData, setEditCategoryData] = useState<Category | null>(null);
   
@@ -81,16 +82,19 @@ export function CategoriesClient({ initialCategories, storeId }: CategoriesClien
   };
 
   const handleDelete = async () => {
-    if (!deleteId) return;
-    const id = deleteId;
-    setDeleteId(null);
+    if (!categoryToDelete) return;
+    if (deleteConfirmText !== categoryToDelete.name) return;
+    
+    const id = categoryToDelete.id;
+    setCategoryToDelete(null);
+    setDeleteConfirmText("");
 
     startTransition(async () => {
       const result = await deleteCategory(id);
       if (result?.error) {
         toast.error(result.error);
       } else {
-        toast.success("تم حذف القسم");
+        toast.success("تم حذف القسم وجميع منتجاته بنجاح");
         if (editCategoryData?.id === id) {
           setFormMode("create");
           setEditCategoryData(null);
@@ -292,7 +296,7 @@ export function CategoriesClient({ initialCategories, storeId }: CategoriesClien
                             </div>
                             
                             <button
-                              onClick={(e) => { e.stopPropagation(); setDeleteId(category.id); }}
+                              onClick={(e) => { e.stopPropagation(); setCategoryToDelete(category); setDeleteConfirmText(""); }}
                               className="p-2 text-surface-400 hover:text-error-600 hover:bg-error-50 rounded-[24px] transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -310,14 +314,61 @@ export function CategoriesClient({ initialCategories, storeId }: CategoriesClien
         )}
       </div>
 
-      <ConfirmModal
-        isOpen={!!deleteId}
-        title="حذف القسم"
-        description="هل أنت متأكد من حذف هذا القسم؟ سيتم حذفه فقط إذا كان لا يحتوي على منتجات."
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-        isLoading={isPending}
-      />
+      {/* Custom Delete Confirmation Modal */}
+      {categoryToDelete && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-surface-950/50 ">
+          <div className="bg-white rounded-[24px] w-full max-w-md p-6 space-y-6 animate-fade-in relative shadow-xl">
+            <button onClick={() => setCategoryToDelete(null)} className="absolute top-4 left-4 text-surface-400 hover:text-surface-900">
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex flex-col items-center text-center space-y-4">
+              <div className="w-16 h-16 bg-error-50 text-error-600 rounded-full flex items-center justify-center">
+                <Trash2 className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-surface-950">حذف القسم</h3>
+                <p className="text-surface-600 mt-2 font-medium leading-relaxed">
+                  هل أنت متأكد من حذف القسم <span className="font-bold text-surface-900">{categoryToDelete.name}</span>؟
+                  <br />
+                  {categoryToDelete._count.items > 0 && (
+                    <span className="text-error-600 font-bold block mt-1">سيتم حذف هذا القسم وجميع منتجاته ({categoryToDelete._count.items}) بشكل نهائي.</span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-surface-50 p-4 rounded-[16px] border border-surface-200">
+              <label className="block text-sm font-bold text-surface-950 mb-2">
+                اكتب <span className="text-error-600 select-all font-black">{categoryToDelete.name}</span> للتأكيد:
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                className="w-full px-4 py-3 bg-white border-2 border-surface-200 rounded-[12px] focus:border-error-500 outline-none transition-colors"
+                placeholder="اكتب اسم القسم هنا..."
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setCategoryToDelete(null)}
+                disabled={isPending}
+                className="flex-1 px-4 py-3 bg-surface-100 text-surface-700 font-bold rounded-[16px] hover:bg-surface-200 transition-colors"
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleteConfirmText !== categoryToDelete.name || isPending}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-error-600 text-white font-bold rounded-[16px] hover:bg-error-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isPending ? "جاري الحذف..." : "تأكيد الحذف"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
