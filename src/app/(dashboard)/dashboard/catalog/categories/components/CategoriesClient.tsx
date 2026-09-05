@@ -134,7 +134,7 @@ export function CategoriesClient({ initialCategories, storeId }: CategoriesClien
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-1">
-        <div className="bg-white border-2 border-surface-100 rounded-[32px] p-6 lg:p-8 sticky top-36">
+        <div className="bg-white border-2 border-surface-100 rounded-[32px] p-6 lg:p-8 lg:sticky lg:top-36">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-xl font-bold text-surface-950 flex items-center gap-2">
               {formMode === "create" ? (

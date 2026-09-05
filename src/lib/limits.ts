@@ -29,7 +29,11 @@ export async function getStoreLimits(storeId: string) {
 
   // Parse plan features, fallback to trial if empty or missing
   try {
-    const features = store.subscription.plan.features as any;
+    let features = store.subscription.plan.features as any;
+    if (typeof features === 'string') {
+      features = JSON.parse(features);
+    }
+    
     if (!features || typeof features !== "object") return DEFAULT_TRIAL_LIMITS;
     
     return {

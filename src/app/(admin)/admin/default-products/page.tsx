@@ -127,7 +127,7 @@ export default async function DefaultProductsPage(props: {
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             {/* نموذج إضافة صنف */}
             <div className="xl:col-span-1">
-              <div className="bg-surface-50 rounded-[32px] border-2 border-surface-100 p-6 sticky top-6 max-h-[calc(100vh-2rem)] overflow-y-auto scrollbar-hide">
+              <div className="bg-surface-50 rounded-[32px] border-2 border-surface-100 p-6 xl:sticky xl:top-6 max-h-[calc(100vh-2rem)] overflow-y-auto scrollbar-hide">
                 <h3 className="text-xl font-black text-surface-950 mb-6 flex items-center gap-2">
                   <Plus className="w-6 h-6 text-primary-500" />
                   {editItem ? "تعديل الصنف الافتراضي" : "إضافة صنف افتراضي"}

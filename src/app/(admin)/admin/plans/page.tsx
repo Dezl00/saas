@@ -42,7 +42,10 @@ export default async function PlansPage() {
                 </tr>
               ) : (
                 plans.map((plan) => {
-                  const features = plan.features as Record<string, any>;
+                  let features = plan.features as Record<string, any>;
+                  if (typeof features === 'string') {
+                    try { features = JSON.parse(features); } catch (e) { features = {}; }
+                  }
                   return (
                     <tr key={plan.id} className="hover:bg-surface-50 transition-colors">
                       <td className="px-6 py-4 font-bold text-surface-900">{plan.name}</td>

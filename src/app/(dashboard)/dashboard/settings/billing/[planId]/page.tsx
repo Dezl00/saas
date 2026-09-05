@@ -33,7 +33,10 @@ export default async function CheckoutPage({ params }: { params: Promise<{ planI
     orderBy: { sortOrder: "asc" }
   });
 
-  const features = plan.features as any;
+  let features = plan.features as any;
+  if (typeof features === 'string') {
+    try { features = JSON.parse(features); } catch (e) { features = {}; }
+  }
 
   // Feature labels map
   const featureLabels: Record<string, { label: string; type: "number" | "boolean"; suffix?: string }> = {

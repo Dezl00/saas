@@ -15,6 +15,14 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
     notFound();
   }
 
+  if (typeof plan.features === 'string') {
+    try {
+      plan.features = JSON.parse(plan.features as string);
+    } catch (e) {
+      plan.features = {};
+    }
+  }
+
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="flex items-center gap-4">

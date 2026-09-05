@@ -29,7 +29,7 @@ export default async function BranchesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* إضافة فرع جديد */}
-        <div className="bg-white border-2 border-surface-100 rounded-[32px] p-6 lg:p-8 self-start sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
+        <div className="bg-white border-2 border-surface-100 rounded-[32px] p-6 lg:p-8 self-start lg:sticky lg:top-24 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-hide">
           <h3 className="text-xl font-bold text-surface-950 mb-6 flex items-center gap-2">
             <Plus className="w-5 h-5 text-primary-600" />
             إضافة فرع جديد

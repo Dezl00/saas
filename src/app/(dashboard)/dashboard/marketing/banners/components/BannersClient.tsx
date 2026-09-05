@@ -126,7 +126,7 @@ export function BannersClient({ initialBanners }: { initialBanners: StoreBanner[
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Form (Right Side) */}
       <div className="lg:col-span-1">
-        <div className="bg-white border-2 border-surface-100 rounded-[32px] p-6 lg:p-8 sticky top-36">
+        <div className="bg-white border-2 border-surface-100 rounded-[32px] p-6 lg:p-8 lg:sticky lg:top-36">
           <h3 className="text-xl font-bold text-surface-950 mb-6 flex items-center gap-2">
             <Plus className="w-5 h-5 text-primary-600" />
             {editingBanner ? "تعديل البانر" : "إضافة بانر جديد"}

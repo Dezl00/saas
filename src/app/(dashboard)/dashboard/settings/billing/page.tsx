@@ -104,7 +104,10 @@ export default async function TenantBillingPage() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {plans.map(plan => {
-            const features = plan.features as any;
+            let features = plan.features as any;
+            if (typeof features === 'string') {
+              try { features = JSON.parse(features); } catch (e) { features = {}; }
+            }
             const isCurrentPlan = currentPlanId === plan.id && sub?.status === "ACTIVE";
             return (
               <div key={plan.id} className={`bg-white border-2 rounded-[32px] p-6 lg:p-8 flex flex-col transition-all ${

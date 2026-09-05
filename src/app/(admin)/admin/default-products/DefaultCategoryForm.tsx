@@ -36,7 +36,7 @@ export function DefaultCategoryForm({ editCategory }: { editCategory?: any }) {
   };
 
   return (
-    <div className="bg-white rounded-[24px] border border-surface-200 p-6 sticky top-6 max-h-[calc(100vh-2rem)] overflow-y-auto scrollbar-hide">
+    <div className="bg-white rounded-[24px] border border-surface-200 p-6 lg:sticky lg:top-6 max-h-[calc(100vh-2rem)] overflow-y-auto scrollbar-hide">
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-bold text-surface-950 flex items-center gap-2">
           {editCategory ? <Edit2 className="w-5 h-5 text-primary-500" /> : <Plus className="w-5 h-5 text-primary-500" />}
