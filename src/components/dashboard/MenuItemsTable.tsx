@@ -166,83 +166,96 @@ export function MenuItemsTable({
         </div>
       </div>
 
-      <div className="space-y-3">
-        {menuItems.map((item) => (
-          <div key={item.id} className="bg-white border-2 border-surface-100 rounded-[20px] p-4 transition-colors hover:border-surface-200">
-            <div className="flex items-start gap-3">
-              {/* Checkbox */}
-              <button onClick={() => handleToggleSelect(item.id)} className="text-surface-400 hover:text-primary-600 transition-colors mt-1 shrink-0">
-                {selectedItems.includes(item.id) ? (
-                  <CheckSquare className="w-5 h-5 text-primary-600" />
-                ) : (
-                  <Square className="w-5 h-5" />
-                )}
-              </button>
+      <div className="bg-white border-2 border-surface-100 rounded-[24px] overflow-hidden">
+        <table className="w-full text-right">
+          <thead>
+            <tr className="bg-surface-50 border-b-2 border-surface-100">
+              <th className="px-3 py-3 w-8"></th>
+              <th className="px-3 py-3 text-sm font-bold text-surface-600">المنتج</th>
+              <th className="px-3 py-3 text-sm font-bold text-surface-600 text-left">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-surface-100">
+            {menuItems.map((item) => (
+              <tr key={item.id} className="hover:bg-surface-50/50 transition-colors">
+                {/* Checkbox */}
+                <td className="px-3 py-3 align-middle">
+                  <button onClick={() => handleToggleSelect(item.id)} className="text-surface-400 hover:text-primary-600 transition-colors">
+                    {selectedItems.includes(item.id) ? (
+                      <CheckSquare className="w-5 h-5 text-primary-600" />
+                    ) : (
+                      <Square className="w-5 h-5" />
+                    )}
+                  </button>
+                </td>
 
-              {/* Image */}
-              {item.image ? (
-                <div className="relative w-12 h-12 rounded-[12px] overflow-hidden border-2 border-surface-100 shrink-0">
-                  <Image src={item.image} alt={item.name} fill className="object-cover" />
-                </div>
-              ) : (
-                <div className="w-12 h-12 bg-surface-50 border-2 border-surface-100 rounded-[12px] flex items-center justify-center shrink-0">
-                  <ImageIcon className="w-5 h-5 text-surface-300" />
-                </div>
-              )}
+                {/* Product Info */}
+                <td className="px-3 py-3 align-middle">
+                  <div className="flex items-center gap-3">
+                    {item.image ? (
+                      <div className="relative w-10 h-10 rounded-[10px] overflow-hidden border-2 border-surface-100 shrink-0">
+                        <Image src={item.image} alt={item.name} fill className="object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-10 h-10 bg-surface-50 border-2 border-surface-100 rounded-[10px] flex items-center justify-center shrink-0">
+                        <ImageIcon className="w-4 h-4 text-surface-300" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-sm text-surface-950 line-clamp-1">{item.name}</h4>
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <span className="font-bold text-primary-600 text-xs">{Number(item.price)}</span>
+                        <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-surface-100 text-surface-600 text-[10px] font-bold">
+                          {item.category?.name || "غير محدد"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
 
-              {/* Info */}
-              <div className="flex-1 min-w-0">
-                <h4 className="font-bold text-sm text-surface-950 line-clamp-1">{item.name}</h4>
-                <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className="font-bold text-primary-600 text-sm">{Number(item.price)}</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-100 text-surface-600 text-[11px] font-bold">
-                    {item.category?.name || "غير محدد"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Toggle Status */}
-              <button
-                onClick={() => handleToggleStatus(item.id, item.isAvailable)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 mt-1 ${
-                  item.isAvailable ? 'bg-success-500' : 'bg-surface-300'
-                }`}
-              >
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  item.isAvailable ? '-translate-x-6' : '-translate-x-1'
-                }`} />
-              </button>
-            </div>
-
-            {/* Actions Row */}
-            <div className="flex items-center justify-end gap-1 mt-3 pt-3 border-t border-surface-100">
-              <button
-                onClick={() => handleToggleFeatured(item.id, item.isFeatured)}
-                title={item.isFeatured ? "إزالة من الأكثر مبيعاً" : "تعيين كأكثر مبيعاً"}
-                className={`w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 transition-colors ${
-                  item.isFeatured 
-                    ? 'bg-warning-50 text-warning-500' 
-                    : 'bg-surface-50 text-surface-400 hover:text-warning-500'
-                }`}
-              >
-                <Star className={`w-4 h-4 ${item.isFeatured ? 'fill-current' : ''}`} />
-              </button>
-              {onEdit ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEdit(item);
-                  }}
-                  title="تعديل"
-                  className="w-9 h-9 flex items-center justify-center text-surface-500 hover:text-primary-600 hover:bg-primary-50 rounded-[12px] transition-colors shrink-0"
-                >
-                  <Edit3 className="w-4 h-4" />
-                </button>
-              ) : null}
-              <DeleteConfirmButton action={async () => { await handleDelete(item.id); }} />
-            </div>
-          </div>
-        ))}
+                {/* All Actions */}
+                <td className="px-3 py-3 align-middle">
+                  <div className="flex items-center gap-1 justify-end">
+                    <button
+                      onClick={() => handleToggleStatus(item.id, item.isAvailable)}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ${
+                        item.isAvailable ? 'bg-success-500' : 'bg-surface-300'
+                      }`}
+                    >
+                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        item.isAvailable ? '-translate-x-6' : '-translate-x-1'
+                      }`} />
+                    </button>
+                    <button
+                      onClick={() => handleToggleFeatured(item.id, item.isFeatured)}
+                      title={item.isFeatured ? "إزالة من الأكثر مبيعاً" : "تعيين كأكثر مبيعاً"}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                        item.isFeatured 
+                          ? 'bg-warning-50 text-warning-500' 
+                          : 'text-surface-400 hover:text-warning-500'
+                      }`}
+                    >
+                      <Star className={`w-4 h-4 ${item.isFeatured ? 'fill-current' : ''}`} />
+                    </button>
+                    {onEdit ? (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(item);
+                        }}
+                        title="تعديل"
+                        className="w-8 h-8 flex items-center justify-center text-surface-500 hover:text-primary-600 hover:bg-primary-50 rounded-full transition-colors shrink-0"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                    ) : null}
+                    <DeleteConfirmButton action={async () => { await handleDelete(item.id); }} />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <ConfirmModal
