@@ -29,7 +29,7 @@ export async function addCustomDomain(formData: FormData) {
     const token = process.env.VERCEL_ACCESS_TOKEN;
     const projectId = process.env.VERCEL_PROJECT_ID;
 
-    let dnsRecords: any = { cname: "cname.vercel-dns.com", a: "76.76.21.21" };
+    let dnsRecords: any = { cname: "almenu.pro", a: "76.76.21.21" };
 
     if (token && projectId) {
       const res = await fetch(`https://api.vercel.com/v10/projects/${projectId}/domains`, {
@@ -70,13 +70,9 @@ export async function addCustomDomain(formData: FormData) {
       }
 
       if (configData.misconfigured) {
-        const aRecord = projectDomainData?.verification?.find((v: any) => v.type === 'A')?.value || "76.76.21.21";
-        const cnameRecord = wwwDomainData?.verification?.find((v: any) => v.type === 'CNAME')?.value || projectDomainData?.verification?.find((v: any) => v.type === 'CNAME')?.value || "cname.vercel-dns.com";
-
         dnsRecords = {
-          intendedNameservers: projectDomainData.intendedNameservers || ["ns1.vercel-dns.com", "ns2.vercel-dns.com"],
-          cname: cnameRecord,
-          a: aRecord
+          cname: "almenu.pro",
+          a: "76.76.21.21"
         };
       }
     }

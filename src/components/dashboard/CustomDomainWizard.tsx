@@ -140,9 +140,11 @@ export function CustomDomainWizard({ initialDomain }: { initialDomain: any }) {
                       <tr className="hover:bg-white transition-colors">
                         <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">CNAME</td>
                         <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">www</td>
-                        <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">{initialDomain.dnsRecords.cname}</td>
+                        <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">
+                          {initialDomain.dnsRecords.cname?.includes("vercel-dns") ? "almenu.pro" : initialDomain.dnsRecords.cname}
+                        </td>
                         <td className="px-5 py-4 text-right">
-                          <button onClick={() => copyToClipboard(initialDomain.dnsRecords.cname)} className="text-primary-600 hover:text-primary-800 text-sm font-bold bg-primary-50 px-3 py-1.5 rounded-lg transition-colors">نسخ</button>
+                          <button onClick={() => copyToClipboard(initialDomain.dnsRecords.cname?.includes("vercel-dns") ? "almenu.pro" : initialDomain.dnsRecords.cname)} className="text-primary-600 hover:text-primary-800 text-sm font-bold bg-primary-50 px-3 py-1.5 rounded-lg transition-colors">نسخ</button>
                         </td>
                       </tr>
                     )}
@@ -151,22 +153,14 @@ export function CustomDomainWizard({ initialDomain }: { initialDomain: any }) {
                   <tr className="hover:bg-white transition-colors">
                     <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">CNAME</td>
                     <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">{initialDomain.name.split('.')[0]}</td>
-                    <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">{initialDomain.dnsRecords.cname}</td>
+                    <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">
+                      {initialDomain.dnsRecords.cname?.includes("vercel-dns") ? "almenu.pro" : initialDomain.dnsRecords.cname}
+                    </td>
                     <td className="px-5 py-4 text-right">
-                      <button onClick={() => copyToClipboard(initialDomain.dnsRecords.cname)} className="text-primary-600 hover:text-primary-800 text-sm font-bold bg-primary-50 px-3 py-1.5 rounded-lg transition-colors">نسخ</button>
+                      <button onClick={() => copyToClipboard(initialDomain.dnsRecords.cname?.includes("vercel-dns") ? "almenu.pro" : initialDomain.dnsRecords.cname)} className="text-primary-600 hover:text-primary-800 text-sm font-bold bg-primary-50 px-3 py-1.5 rounded-lg transition-colors">نسخ</button>
                     </td>
                   </tr>
                 )}
-                {initialDomain.dnsRecords.intendedNameservers && initialDomain.dnsRecords.intendedNameservers.map((ns: string, i: number) => (
-                  <tr key={i} className="hover:bg-white transition-colors">
-                    <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">NS</td>
-                    <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">@</td>
-                    <td className="px-5 py-4 font-mono font-bold text-sm text-surface-950">{ns}</td>
-                    <td className="px-5 py-4 text-right">
-                      <button onClick={() => copyToClipboard(ns)} className="text-primary-600 hover:text-primary-800 text-sm font-bold bg-primary-50 px-3 py-1.5 rounded-lg transition-colors">نسخ</button>
-                    </td>
-                  </tr>
-                ))}
               </tbody>
             </table>
           </div>
