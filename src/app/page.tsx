@@ -62,7 +62,7 @@ export default async function HomePage() {
   };
 
   return (
-    <div className={`min-h-screen bg-white selection:bg-primary-100 selection:text-primary-900 overflow-x-hidden font-${dashboardFont}`}>
+    <div className={`min-h-screen bg-white selection:bg-primary-100 selection:text-primary-900 font-${dashboardFont}`}>
       {/* ─── Navbar ─── */}
       <MarketingNav platformName={platformName} platformLogo={platformLogo} />
 
@@ -106,7 +106,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Features Grid ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[2] shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[2]">
         <div id="features" className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <Reveal>
@@ -138,7 +138,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: Products ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[3] shadow-[0_-20px_50px_rgba(0,0,0,0.15)]">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[3]">
         <div id="how-it-works" className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
@@ -172,7 +172,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: Dashboard ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[4] shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[4]">
         <div className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
@@ -206,7 +206,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: WhatsApp ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[5] shadow-[0_-20px_50px_rgba(0,0,0,0.15)]">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[5]">
         <div className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
@@ -240,7 +240,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Pricing ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-surface-50 border-t border-surface-100 z-[6] shadow-[0_-20px_50px_rgba(0,0,0,0.15)]">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-surface-50 border-t border-surface-100 z-[6]">
         <div id="pricing" className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <Reveal>
