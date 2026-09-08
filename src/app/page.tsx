@@ -67,11 +67,11 @@ export default async function HomePage() {
       <MarketingNav platformName={platformName} platformLogo={platformLogo} />
 
       {/* ─── Hero ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[1]">
-        <div className="py-20 sm:pt-[180px] sm:pb-28 px-5 sm:px-8">
+      <section className="sticky top-0 h-[100dvh] flex flex-col justify-center bg-white z-[1]">
+        <div className="py-12 sm:pt-[180px] sm:pb-28 px-5 sm:px-8">
           <div className="max-w-4xl mx-auto text-center">
             <Reveal delay={0.08}>
-              <h1 className="text-[32px] sm:text-[52px] lg:text-[64px] font-black text-surface-950 leading-[1.15] tracking-tight mb-7">
+              <h1 className="text-[32px] sm:text-[52px] lg:text-[64px] font-black text-surface-950 leading-[1.15] tracking-tight mb-5 sm:mb-7">
                 أنشئ متجرك الإلكتروني{" "}
                 <span className="text-primary-600">واستقبل طلباتك</span>{" "}
                 في دقائق
@@ -79,7 +79,7 @@ export default async function HomePage() {
             </Reveal>
 
             <Reveal delay={0.14}>
-              <p className="text-base sm:text-lg text-surface-500 max-w-xl mx-auto mb-10 leading-[1.8] font-medium">
+              <p className="text-base sm:text-lg text-surface-500 max-w-xl mx-auto mb-8 sm:mb-10 leading-[1.8] font-medium">
                 منصة متكاملة للمطاعم والمقاهي. ارفع منتجاتك، شارك رابطك، واستقبل الطلبات مباشرة على واتساب أو لوحة التحكم.
               </p>
             </Reveal>
@@ -106,23 +106,23 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Features Grid ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[2]">
-        <div id="features" className="py-20 sm:py-28 px-5 sm:px-8">
-          <div className="max-w-6xl mx-auto">
+      <section className="sticky top-0 h-[100dvh] flex flex-col justify-center bg-[#0A0A0B] z-[2]">
+        <div id="features" className="py-12 sm:py-28 px-5 sm:px-8 w-full overflow-hidden">
+          <div className="max-w-6xl mx-auto w-full">
             <Reveal>
-              <div className="text-center mb-16">
-                <h2 className="text-2xl sm:text-4xl font-black text-white mb-4 tracking-tight">
+              <div className="text-center mb-8 sm:mb-16">
+                <h2 className="text-2xl sm:text-4xl font-black text-white mb-3 sm:mb-4 tracking-tight">
                   كل ما تحتاجه في مكان واحد
                 </h2>
-                <p className="text-[#A1A1AA] text-base sm:text-lg max-w-lg mx-auto font-medium">
+                <p className="text-[#A1A1AA] text-sm sm:text-lg max-w-lg mx-auto font-medium">
                   أدوات احترافية صُممت لتبسيط إدارة متجرك وزيادة مبيعاتك
                 </p>
               </div>
             </Reveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-6 sm:pb-0 no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0">
               {features.map((f, i) => (
-                <Reveal key={i} delay={i * 0.05}>
+                <Reveal key={i} delay={i * 0.05} className="min-w-[85vw] sm:min-w-0 snap-center shrink-0">
                   <div className="bg-[#18181B] border border-[#27272A] rounded-[20px] p-6 h-full hover:border-primary-500/50 transition-colors group">
                     <div className={`w-11 h-11 rounded-[14px] ${f.color} flex items-center justify-center mb-5 group-hover:bg-primary-500 group-hover:text-white transition-colors`}>
                       <f.icon className="w-5 h-5" />
@@ -138,20 +138,20 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: Products ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[3]">
-        <div id="how-it-works" className="py-20 sm:py-28 px-5 sm:px-8">
+      <section className="sticky top-0 h-[100dvh] flex flex-col justify-center bg-white z-[3]">
+        <div id="how-it-works" className="py-12 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
-            <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+            <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-20">
               <div className="flex-1 lg:order-2">
                 <Reveal>
-                  <span className="text-sm font-bold text-primary-600 mb-3 block">إدارة المنتجات</span>
-                  <h3 className="text-2xl sm:text-[36px] font-black text-surface-950 leading-[1.2] mb-5 tracking-tight">
+                  <span className="text-sm font-bold text-primary-600 mb-2 block">إدارة المنتجات</span>
+                  <h3 className="text-2xl sm:text-[36px] font-black text-surface-950 leading-[1.2] mb-4 tracking-tight">
                     أضف منتجاتك وعدّلها بسهولة مطلقة
                   </h3>
-                  <p className="text-surface-500 text-base leading-[1.8] font-medium mb-8">
+                  <p className="text-surface-500 text-sm sm:text-base leading-[1.6] sm:leading-[1.8] font-medium mb-6">
                     أضف الأصناف والأسعار والصور والتصنيفات والإضافات من لوحة تحكم سهلة وسريعة. أي تعديل يظهر فوراً لعملائك.
                   </p>
-                  <ul className="space-y-3">
+                  <ul className="space-y-2 sm:space-y-3">
                     {["رفع الصور وتعديلها بالذكاء الاصطناعي", "تصنيفات وأحجام وإضافات مرنة", "تحديث فوري للقائمة بدون انتظار"].map((t, i) => (
                       <li key={i} className="flex items-center gap-2.5 text-surface-700 text-sm font-bold">
                         <div className="w-5 h-5 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
@@ -163,7 +163,7 @@ export default async function HomePage() {
                   </ul>
                 </Reveal>
               </div>
-              <div className="flex-1 w-full lg:order-1">
+              <div className="flex-1 w-full lg:order-1 scale-90 sm:scale-100 origin-center">
                 <FeatureProducts />
               </div>
             </div>
@@ -172,20 +172,20 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: Dashboard ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[4]">
-        <div className="py-20 sm:py-28 px-5 sm:px-8">
+      <section className="sticky top-0 h-[100dvh] flex flex-col justify-center bg-[#0A0A0B] z-[4]">
+        <div className="py-12 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
-            <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+            <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-20">
               <div className="flex-1">
                 <Reveal>
-                  <span className="text-sm font-bold text-primary-500 mb-3 block">لوحة التحكم</span>
-                  <h3 className="text-2xl sm:text-[36px] font-black text-white leading-[1.2] mb-5 tracking-tight">
+                  <span className="text-sm font-bold text-primary-500 mb-2 block">لوحة التحكم</span>
+                  <h3 className="text-2xl sm:text-[36px] font-black text-white leading-[1.2] mb-4 tracking-tight">
                     تابع إحصائياتك ومبيعاتك لحظة بلحظة
                   </h3>
-                  <p className="text-[#A1A1AA] text-base leading-[1.8] font-medium mb-8">
+                  <p className="text-[#A1A1AA] text-sm sm:text-base leading-[1.6] sm:leading-[1.8] font-medium mb-6">
                     لوحة تحكم عصرية تعرض لك عدد الطلبات، الإيرادات، المنتجات الأكثر مبيعاً، وكل ما تحتاجه لاتخاذ قرارات أفضل.
                   </p>
-                  <ul className="space-y-3">
+                  <ul className="space-y-2 sm:space-y-3">
                     {["إحصائيات يومية وأسبوعية وشهرية", "أكثر المنتجات مبيعاً", "واجهة سريعة ومتجاوبة مع الجوال"].map((t, i) => (
                       <li key={i} className="flex items-center gap-2.5 text-[#D4D4D8] text-sm font-bold">
                         <div className="w-5 h-5 rounded-full bg-primary-500/20 text-primary-400 flex items-center justify-center shrink-0">
@@ -197,7 +197,7 @@ export default async function HomePage() {
                   </ul>
                 </Reveal>
               </div>
-              <div className="flex-1 w-full">
+              <div className="flex-1 w-full scale-90 sm:scale-100 origin-center">
                 <FeatureDashboard />
               </div>
             </div>
@@ -206,20 +206,20 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: WhatsApp ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[5]">
-        <div className="py-20 sm:py-28 px-5 sm:px-8">
+      <section className="sticky top-0 h-[100dvh] flex flex-col justify-center bg-white z-[5]">
+        <div className="py-12 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
-            <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+            <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-20">
               <div className="flex-1 lg:order-2">
                 <Reveal>
-                  <span className="text-sm font-bold text-green-600 mb-3 block">طلبات واتساب</span>
-                  <h3 className="text-2xl sm:text-[36px] font-black text-surface-950 leading-[1.2] mb-5 tracking-tight">
+                  <span className="text-sm font-bold text-green-600 mb-2 block">طلبات واتساب</span>
+                  <h3 className="text-2xl sm:text-[36px] font-black text-surface-950 leading-[1.2] mb-4 tracking-tight">
                     استقبل طلباتك مباشرة على واتساب
                   </h3>
-                  <p className="text-surface-500 text-base leading-[1.8] font-medium mb-8">
+                  <p className="text-surface-500 text-sm sm:text-base leading-[1.6] sm:leading-[1.8] font-medium mb-6">
                     عميلك يتصفح المنيو، يختار الأصناف، ويرسل الطلب كرسالة واتساب منسقة تحتوي على كل التفاصيل والمجموع الكلي. بدون أي تطبيقات إضافية.
                   </p>
-                  <ul className="space-y-3">
+                  <ul className="space-y-2 sm:space-y-3">
                     {["رسائل طلبات منسقة تلقائياً", "تواصل مباشر مع العميل", "لا يحتاج العميل تحميل أي تطبيق"].map((t, i) => (
                       <li key={i} className="flex items-center gap-2.5 text-surface-700 text-sm font-bold">
                         <div className="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
@@ -231,7 +231,7 @@ export default async function HomePage() {
                   </ul>
                 </Reveal>
               </div>
-              <div className="flex-1 w-full lg:order-1">
+              <div className="flex-1 w-full lg:order-1 scale-90 sm:scale-100 origin-center">
                 <FeatureWhatsApp />
               </div>
             </div>
@@ -240,51 +240,51 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Pricing ─── */}
-      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-surface-50 border-t border-surface-100 z-[6]">
-        <div id="pricing" className="py-20 sm:py-28 px-5 sm:px-8">
-          <div className="max-w-6xl mx-auto">
+      <section className="sticky top-0 h-[100dvh] flex flex-col justify-center bg-surface-50 border-t border-surface-100 z-[6]">
+        <div id="pricing" className="py-12 sm:py-28 px-5 sm:px-8 w-full overflow-hidden">
+          <div className="max-w-6xl mx-auto w-full">
             <Reveal>
-              <div className="text-center mb-14">
-                <h2 className="text-2xl sm:text-4xl font-black text-surface-950 mb-4 tracking-tight">
+              <div className="text-center mb-8 sm:mb-14">
+                <h2 className="text-2xl sm:text-4xl font-black text-surface-950 mb-3 sm:mb-4 tracking-tight">
                   باقات بسيطة وبأسعار مناسبة
                 </h2>
-                <p className="text-surface-500 text-base sm:text-lg max-w-md mx-auto font-medium">
+                <p className="text-surface-500 text-sm sm:text-lg max-w-md mx-auto font-medium">
                   اختر الباقة المناسبة لحجم مشروعك وابدأ فوراً
                 </p>
               </div>
             </Reveal>
 
             {plans.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+              <div className="flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-6 sm:pb-0 no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 items-stretch">
                 {plans.map((plan: any, i: number) => {
                   const isPopular = plan.sortOrder === 1;
                   return (
-                    <Reveal key={plan.id} delay={i * 0.08}>
-                      <div className={`relative bg-white rounded-[28px] p-8 flex flex-col h-full border-2 ${isPopular ? "border-primary-500 shadow-xl shadow-primary-500/10" : "border-surface-100"}`}>
+                    <Reveal key={plan.id} delay={i * 0.08} className="min-w-[85vw] sm:min-w-[60vw] md:min-w-0 snap-center shrink-0 flex">
+                      <div className={`relative bg-white rounded-[28px] p-6 sm:p-8 flex flex-col w-full h-full border-2 ${isPopular ? "border-primary-500 shadow-xl shadow-primary-500/10" : "border-surface-100"}`}>
                         {isPopular && (
                           <div className="absolute -top-3 inset-x-0 flex justify-center">
-                            <span className="bg-primary-600 text-white text-[12px] font-bold px-4 py-1.5 rounded-full tracking-wide">الأكثر طلباً</span>
+                            <span className="bg-primary-600 text-white text-[11px] sm:text-[12px] font-bold px-4 py-1 sm:py-1.5 rounded-full tracking-wide">الأكثر طلباً</span>
                           </div>
                         )}
 
-                        <h3 className="text-[22px] font-black text-surface-950 mb-2">{plan.name}</h3>
+                        <h3 className="text-xl sm:text-[22px] font-black text-surface-950 mb-2">{plan.name}</h3>
                         {plan.description && (
-                          <p className="text-surface-500 text-sm font-medium mb-6">{plan.description}</p>
+                          <p className="text-surface-500 text-xs sm:text-sm font-medium mb-4 sm:mb-6">{plan.description}</p>
                         )}
 
-                        <div className="mb-8">
-                          <span className="text-[44px] font-black text-surface-950 leading-none">
+                        <div className="mb-6 sm:mb-8">
+                          <span className="text-3xl sm:text-[44px] font-black text-surface-950 leading-none">
                             {Number(plan.price) === 0 ? "مجاناً" : Number(plan.price)}
                           </span>
                           {Number(plan.price) > 0 && (
-                            <span className="text-surface-500 font-bold text-sm mr-1">
+                            <span className="text-surface-500 font-bold text-xs sm:text-sm mr-1">
                               ج.م / {plan.durationDays} يوم
                             </span>
                           )}
                         </div>
 
-                        <div className="flex-1 mb-8">
-                          <ul className="space-y-4">
+                        <div className="flex-1 mb-6 sm:mb-8">
+                          <ul className="space-y-3 sm:space-y-4">
                             {plan.features &&
                               typeof plan.features === "object" &&
                               Object.entries(plan.features).map(([key, val]: [string, any], j: number) => {
@@ -294,11 +294,11 @@ export default async function HomePage() {
                                 if (!isIncluded && val !== false && val !== 0) return null;
 
                                 return (
-                                  <li key={j} className="flex items-start gap-3">
-                                    <div className={`w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isIncluded ? 'bg-primary-50 text-primary-600' : 'bg-surface-100 text-surface-400'}`}>
-                                      <Check className="w-3.5 h-3.5" />
+                                  <li key={j} className="flex items-start gap-2.5 sm:gap-3">
+                                    <div className={`w-5 h-5 sm:w-[22px] sm:h-[22px] rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isIncluded ? 'bg-primary-50 text-primary-600' : 'bg-surface-100 text-surface-400'}`}>
+                                      <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                                     </div>
-                                    <span className={`text-[15px] font-medium ${isIncluded ? 'text-surface-700' : 'text-surface-400 line-through'}`}>
+                                    <span className={`text-xs sm:text-[15px] font-medium ${isIncluded ? 'text-surface-700' : 'text-surface-400 line-through'}`}>
                                       {typeof val === "boolean"
                                         ? translatedKey
                                         : `${val === -1 ? 'غير محدود' : val} ${translatedKey}`}
@@ -311,7 +311,7 @@ export default async function HomePage() {
 
                         <Link
                           href="/register"
-                          className={`block w-full py-4 rounded-[18px] font-bold text-center text-[16px] transition-all hover:scale-[1.02] ${
+                          className={`block w-full py-3 sm:py-4 rounded-[16px] sm:rounded-[18px] font-bold text-center text-sm sm:text-[16px] transition-all hover:scale-[1.02] ${
                             isPopular
                               ? "bg-primary-600 text-white hover:bg-primary-700 shadow-md shadow-primary-600/20"
                               : "bg-surface-50 text-primary-600 hover:bg-primary-50 hover:text-primary-700 border border-surface-200"
@@ -334,7 +334,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Footer ─── */}
-      <footer className="bg-[#0A0A0B] py-12 px-5 sm:px-8 border-t border-[#18181B]">
+      <footer className="relative bg-[#0A0A0B] py-12 px-5 sm:px-8 border-t border-[#18181B] z-[7]">
         <div className="max-w-6xl mx-auto text-center flex flex-col items-center">
           {platformLogo ? (
             <Image src={platformLogo} alt={platformName} width={120} height={32} className="h-8 w-auto object-contain brightness-0 invert opacity-40 mb-6 hover:opacity-100 transition-opacity" />
