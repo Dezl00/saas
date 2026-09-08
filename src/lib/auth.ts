@@ -33,9 +33,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
           if (!username || !password || !storeSubdomain) return null;
 
-          // Find store by subdomain
-          const store = await prisma.store.findUnique({
-            where: { subdomain: storeSubdomain },
+          // Clean up subdomain for searching
+          const stripped = storeSubdomain.replace(/^www\./, "");
+          const withWww = "www." + stripped;
+
+          // Find store by subdomain or custom domain
+          const store = await prisma.store.findFirst({
+            where: {
+              OR: [
+                { subdomain: stripped },
+                { subdomain: withWww },
+                { domains: { some: { name: stripped } } },
+                { domains: { some: { name: withWww } } }
+              ]
+            },
             select: { id: true },
           });
 

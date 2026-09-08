@@ -5,11 +5,16 @@ export async function getStoreInfo(subdomain: string) {
   "use cache";
   cacheTag(`store-${subdomain}`);
   
+  const stripped = subdomain.replace(/^www\./, "");
+  const withWww = "www." + stripped;
+
   const store = await prisma.store.findFirst({
     where: {
       OR: [
-        { subdomain: subdomain },
-        { domains: { some: { name: subdomain } } }
+        { subdomain: stripped },
+        { subdomain: withWww },
+        { domains: { some: { name: stripped } } },
+        { domains: { some: { name: withWww } } }
       ]
     },
     select: {

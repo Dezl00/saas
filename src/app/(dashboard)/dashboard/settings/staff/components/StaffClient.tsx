@@ -11,16 +11,19 @@ interface StaffClientProps {
   staffAccounts: any[];
   staffRoles: any[];
   storeSubdomain: string;
+  customDomain?: string | null;
 }
 
-export function StaffClient({ staffAccounts, staffRoles, storeSubdomain }: StaffClientProps) {
+export function StaffClient({ staffAccounts, staffRoles, storeSubdomain, customDomain }: StaffClientProps) {
   const [activeTab, setActiveTab] = useState<'accounts' | 'roles'>('accounts');
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [editingAccount, setEditingAccount] = useState<any>(null);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [editingRole, setEditingRole] = useState<any>(null);
 
-  const loginUrl = `https://${storeSubdomain}.almenu.pro/staff-login`;
+  const loginUrl = customDomain 
+    ? `https://${customDomain}/staff-login`
+    : `https://${storeSubdomain}.almenu.pro/staff-login`;
 
   return (
     <div className="space-y-6">

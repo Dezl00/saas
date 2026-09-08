@@ -6,10 +6,14 @@ export default auth((req) => {
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "almenu.pro";
 
   // Extract subdomain
-  const subdomain = hostname
+  let subdomain = hostname
     .replace(`.${rootDomain}`, "")
     .replace(`:${req.nextUrl.port}`, "")
     .split(":")[0];
+
+  if (subdomain.startsWith("www.")) {
+    subdomain = subdomain.replace("www.", "");
+  }
 
   const pathname = req.nextUrl.pathname;
 
@@ -60,7 +64,11 @@ export default auth((req) => {
 
   // It's a subdomain → rewrite to /store/[subdomain] path
   const url = req.nextUrl.clone();
-  url.pathname = `/store/${subdomain}${pathname}`;
+  if (pathname === "/staff-login") {
+    url.pathname = `/tenant-login/${subdomain}`;
+  } else {
+    url.pathname = `/store/${subdomain}${pathname}`;
+  }
 
   const response = NextResponse.rewrite(url);
   response.headers.set("x-subdomain", subdomain);

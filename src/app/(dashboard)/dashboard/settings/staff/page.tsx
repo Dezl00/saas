@@ -21,15 +21,18 @@ export default async function StaffPage() {
     }),
     prisma.store.findUnique({
       where: { id: session.user.storeId },
-      select: { subdomain: true },
+      select: { subdomain: true, domains: { select: { name: true } } },
     }),
   ]);
+
+  const customDomain = store?.domains?.[0]?.name;
 
   return (
     <StaffClient
       staffAccounts={JSON.parse(JSON.stringify(staffAccounts))}
       staffRoles={JSON.parse(JSON.stringify(staffRoles))}
       storeSubdomain={store?.subdomain || ''}
+      customDomain={customDomain || null}
     />
   );
 }
