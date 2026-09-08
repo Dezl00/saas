@@ -1,17 +1,8 @@
 import Link from "next/link";
 import { Reveal } from "@/components/ui/Reveal";
 import {
-  Store,
   ChevronLeft,
   Check,
-  QrCode,
-  Globe,
-  BarChart3,
-  Smartphone,
-  Zap,
-  MessageSquare,
-  Layers,
-  Infinity as InfinityIcon,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
@@ -20,6 +11,7 @@ import {
   FeatureDashboard,
   FeatureWhatsApp,
 } from "@/components/marketing/AnimatedFeatures";
+import { FeaturesGrid } from "@/components/marketing/FeaturesGrid";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 
 export default async function HomePage() {
@@ -142,19 +134,7 @@ export default async function HomePage() {
               </div>
             </Reveal>
 
-            <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-6 sm:pb-0 no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0">
-              {features.map((f, i) => (
-                <Reveal key={i} delay={i * 0.05} className="min-w-[85vw] sm:min-w-0 snap-center shrink-0">
-                  <div className="bg-[#18181B] border border-[#27272A] rounded-[20px] p-6 h-full hover:border-primary-500/50 transition-colors group">
-                    <div className={`w-11 h-11 rounded-[14px] ${f.color} flex items-center justify-center mb-5 group-hover:bg-primary-500 group-hover:text-white transition-colors`}>
-                      <f.icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-[17px] font-black text-white mb-2">{f.title}</h3>
-                    <p className="text-[#A1A1AA] text-sm leading-[1.7] font-medium">{f.desc}</p>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
+            <FeaturesGrid />
           </div>
         </div>
       </section>
