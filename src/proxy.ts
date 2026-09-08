@@ -23,18 +23,10 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  // If it's the root domain or www or localhost → serve main site
-  if (
-    subdomain === "www" ||
-    subdomain === rootDomain ||
-    subdomain === "localhost" ||
-    hostname === rootDomain ||
-    hostname === "almenu.pro" ||
-    hostname.startsWith("localhost") ||
-    hostname.endsWith(".vercel.app") ||
-    hostname.endsWith(".hostingersite.com")
-  ) {
-    // Protect dashboard routes
+  // Dashboard & Admin Routes - Accessible on all domains and subdomains
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/onboarding") || pathname.startsWith("/login") || pathname.startsWith("/register") || pathname.startsWith("/forgot-password") || pathname.startsWith("/staff-login")) {
+    
+    // Protect routes
     if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/onboarding")) {
       const isLoggedIn = !!req.auth;
       const userRole = (req.auth?.user as any)?.role;
@@ -46,9 +38,23 @@ export default auth((req) => {
       if (pathname.startsWith('/admin') && userRole !== 'ADMIN') {
         return NextResponse.redirect(new URL('/login', req.url));
       }
-      
-      return NextResponse.next();
     }
+    
+    // Serve directly, do not rewrite to /store/[subdomain]
+    return NextResponse.next();
+  }
+
+  // If it's the root domain or www or localhost → serve main site
+  if (
+    subdomain === "www" ||
+    subdomain === rootDomain ||
+    subdomain === "localhost" ||
+    hostname === rootDomain ||
+    hostname === "almenu.pro" ||
+    hostname.startsWith("localhost") ||
+    hostname.endsWith(".vercel.app") ||
+    hostname.endsWith(".hostingersite.com")
+  ) {
     return NextResponse.next();
   }
 
