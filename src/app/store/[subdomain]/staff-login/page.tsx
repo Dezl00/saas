@@ -7,11 +7,10 @@ export const metadata: Metadata = {
   title: "تسجيل دخول فريق العمل",
 };
 
-export default async function StaffLoginPage({
-  params,
-}: {
-  params: { subdomain: string };
+export default async function StaffLoginPage(props: {
+  params: Promise<{ subdomain: string }>;
 }) {
+  const params = await props.params;
   const store = await prisma.store.findUnique({
     where: { subdomain: params.subdomain },
     select: { id: true, name: true, logo: true, subdomain: true },
