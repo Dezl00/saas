@@ -127,14 +127,14 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Features Grid ─── */}
-      <section id="features" className="py-20 sm:py-28 bg-surface-50 border-y border-surface-100 px-5 sm:px-8">
+      <section id="features" className="py-20 sm:py-28 bg-[#1C1C1E] px-5 sm:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
             <div className="text-center mb-16">
-              <h2 className="text-2xl sm:text-4xl font-black text-surface-950 mb-4 tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-black text-white mb-4 tracking-tight">
                 كل ما تحتاجه في مكان واحد
               </h2>
-              <p className="text-surface-500 text-base sm:text-lg max-w-lg mx-auto font-medium">
+              <p className="text-[#8E8E93] text-base sm:text-lg max-w-lg mx-auto font-medium">
                 أدوات احترافية صُممت لتبسيط إدارة متجرك وزيادة مبيعاتك
               </p>
             </div>
@@ -143,12 +143,12 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {features.map((f, i) => (
               <Reveal key={i} delay={i * 0.05}>
-                <div className="bg-white border border-surface-100 rounded-[20px] p-6 h-full hover:border-primary-200 transition-colors group">
+                <div className="bg-[#2C2C2E] border border-[#3A3A3C] rounded-[20px] p-6 h-full hover:border-primary-500 transition-colors group">
                   <div className={`w-11 h-11 rounded-[14px] ${f.color} flex items-center justify-center mb-5`}>
                     <f.icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-[17px] font-black text-surface-950 mb-2">{f.title}</h3>
-                  <p className="text-surface-500 text-sm leading-[1.7] font-medium">{f.desc}</p>
+                  <h3 className="text-[17px] font-black text-white mb-2">{f.title}</h3>
+                  <p className="text-[#8E8E93] text-sm leading-[1.7] font-medium">{f.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -189,22 +189,22 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: Dashboard ─── */}
-      <section className="py-20 sm:py-28 px-5 sm:px-8 bg-surface-50 border-y border-surface-100">
+      <section className="py-20 sm:py-28 px-5 sm:px-8 bg-[#1C1C1E]">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
             <div className="flex-1">
               <Reveal>
-                <span className="text-sm font-bold text-blue-600 mb-3 block">لوحة التحكم</span>
-                <h3 className="text-2xl sm:text-[36px] font-black text-surface-950 leading-[1.2] mb-5 tracking-tight">
+                <span className="text-sm font-bold text-blue-400 mb-3 block">لوحة التحكم</span>
+                <h3 className="text-2xl sm:text-[36px] font-black text-white leading-[1.2] mb-5 tracking-tight">
                   تابع إحصائياتك ومبيعاتك لحظة بلحظة
                 </h3>
-                <p className="text-surface-500 text-base leading-[1.8] font-medium mb-8">
+                <p className="text-[#8E8E93] text-base leading-[1.8] font-medium mb-8">
                   لوحة تحكم عصرية تعرض لك عدد الطلبات، الإيرادات، المنتجات الأكثر مبيعاً، وكل ما تحتاجه لاتخاذ قرارات أفضل.
                 </p>
                 <ul className="space-y-3">
                   {["إحصائيات يومية وأسبوعية وشهرية", "أكثر المنتجات مبيعاً", "واجهة سريعة ومتجاوبة مع الجوال"].map((t, i) => (
-                    <li key={i} className="flex items-center gap-2.5 text-surface-700 text-sm font-bold">
-                      <div className="w-5 h-5 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <li key={i} className="flex items-center gap-2.5 text-[#AEAEB2] text-sm font-bold">
+                      <div className="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
                         <Check className="w-3 h-3" />
                       </div>
                       {t}
@@ -253,7 +253,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Pricing ─── */}
-      <section id="pricing" className="py-20 sm:py-28 bg-surface-50 border-t border-surface-100 px-5 sm:px-8">
+      <section id="pricing" className="py-20 sm:py-28 bg-white px-5 sm:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
             <div className="text-center mb-14">
@@ -340,14 +340,14 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Footer ─── */}
-      <footer className="bg-white border-t border-surface-100 py-10 px-5 sm:px-8">
+      <footer className="bg-[#1C1C1E] py-10 px-5 sm:px-8">
         <div className="max-w-6xl mx-auto text-center">
           {platformLogo ? (
-            <Image src={platformLogo} alt={platformName} width={100} height={28} className="mx-auto h-7 w-auto object-contain opacity-40 grayscale mb-5" />
+            <Image src={platformLogo} alt={platformName} width={100} height={28} className="mx-auto h-7 w-auto object-contain brightness-0 invert opacity-30 mb-5" />
           ) : (
-            <p className="text-surface-400 font-bold text-sm mb-5">{platformName}</p>
+            <p className="text-[#636366] font-bold text-sm mb-5">{platformName}</p>
           )}
-          <p className="text-surface-400 text-xs font-medium">
+          <p className="text-[#48484A] text-xs font-medium">
             © {new Date().getFullYear()} {platformName}. جميع الحقوق محفوظة.
           </p>
         </div>
