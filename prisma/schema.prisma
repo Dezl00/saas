@@ -182,6 +182,8 @@ model Store {
   notifications  Notification[]
   pushSubscribers PushSubscriber[]
   pushCampaigns   PushCampaign[]
+  staffAccounts  StaffAccount[]
+  staffRoles     StaffRole[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -640,4 +642,42 @@ model PushCampaign {
   createdAt    DateTime @default(now())
 
   @@index([storeId])
+}
+
+model StaffRole {
+  id          String   @id @default(cuid())
+  name        String
+  permissions Json     @default("{}")
+
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  staffAccounts StaffAccount[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([storeId])
+}
+
+model StaffAccount {
+  id          String   @id @default(cuid())
+  name        String
+  username    String
+  password    String
+  isActive    Boolean  @default(true)
+
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  roleId      String?
+  role        StaffRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  lastLoginAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([storeId, username])
+  @@index([storeId])
+  @@index([roleId])
 }

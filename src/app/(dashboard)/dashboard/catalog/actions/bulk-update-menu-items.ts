@@ -3,6 +3,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { hasPermission } from "@/lib/permissions";
 
 type UpdateData = {
   id: string;
@@ -16,6 +17,7 @@ export async function bulkUpdateMenuItems(updates: UpdateData[]) {
   if (!session?.user?.storeId) {
     return { error: "غير مصرح لك" };
   }
+  if (!hasPermission(session, "catalog", "update")) return { error: "ليس لديك صلاحية لتعديل منتجات" };
 
   try {
     // Perform bulk update in a transaction

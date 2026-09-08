@@ -4,10 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { uploadImageToCloudinary } from "@/lib/upload";
+import { hasPermission } from "@/lib/permissions";
 
 export async function createMenuItem(formData: FormData) {
   const session = await auth();
   if (!session?.user) return { error: "غير مصرح لك" };
+  if (!hasPermission(session, "catalog", "create")) return { error: "ليس لديك صلاحية لإضافة منتجات" };
 
   const targetStoreId = formData.get("storeId") as string;
   let storeIdToUse = session.user.storeId;

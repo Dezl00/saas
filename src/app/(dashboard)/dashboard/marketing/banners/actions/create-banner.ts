@@ -3,12 +3,14 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { hasPermission } from "@/lib/permissions";
 
 export async function createBanner(formData: FormData) {
   const session = await auth();
   if (!session?.user?.storeId) {
     return { error: "غير مصرح لك بالقيام بهذه العملية" };
   }
+  if (!hasPermission(session, "banners", "create")) return { error: "ليس لديك صلاحية لإضافة بانرات" };
 
   const title = formData.get("title") as string;
   const link = formData.get("link") as string;

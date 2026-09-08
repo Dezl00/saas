@@ -3,10 +3,12 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { hasPermission } from "@/lib/permissions";
 
 export async function deleteMenuItem(menuItemId: string, targetStoreId?: string) {
   const session = await auth();
   if (!session?.user) return { error: "غير مصرح لك" };
+  if (!hasPermission(session, "catalog", "delete")) return { error: "ليس لديك صلاحية لحذف منتجات" };
 
   let storeIdToUse = session.user.storeId;
   if (targetStoreId === "DEFAULT_STORE" && session.user.role === "ADMIN") {

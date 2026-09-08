@@ -13,17 +13,27 @@ import {
   Megaphone
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { hasPermission, type PermissionModule } from "@/lib/permissions";
 
-export function Sidebar() {
+interface SidebarProps {
+  session?: any;
+}
+
+const navItems = [
+  { href: "/dashboard", icon: LayoutDashboard, label: "الرئيسية", exact: true, module: "dashboard" as PermissionModule },
+  { href: "/dashboard/catalog", icon: UtensilsCrossed, label: "المنتجات", module: "catalog" as PermissionModule },
+  { href: "/dashboard/orders", icon: ShoppingBag, label: "العمليات", module: "orders" as PermissionModule },
+  { href: "/dashboard/marketing/banners", icon: Megaphone, label: "التسويق", module: "banners" as PermissionModule },
+  { href: "/dashboard/settings", icon: Settings, label: "الإعدادات", module: "settings" as PermissionModule },
+];
+
+export function Sidebar({ session }: SidebarProps) {
   const pathname = usePathname();
 
-  const navItems = [
-    { href: "/dashboard", icon: LayoutDashboard, label: "الرئيسية", exact: true },
-    { href: "/dashboard/catalog", icon: UtensilsCrossed, label: "المنتجات" },
-    { href: "/dashboard/orders", icon: ShoppingBag, label: "العمليات" },
-    { href: "/dashboard/marketing/banners", icon: Megaphone, label: "التسويق" },
-    { href: "/dashboard/settings", icon: Settings, label: "الإعدادات" },
-  ];
+  const filteredItems = navItems.filter((item) => {
+    if (!session || session.role !== "STAFF") return true;
+    return hasPermission({ user: session }, item.module, "view");
+  });
 
   return (
     <>
@@ -42,7 +52,7 @@ export function Sidebar() {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-          {navItems.map((item) => {
+          {filteredItems.map((item) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             
             return (
@@ -77,7 +87,7 @@ export function Sidebar() {
 
       {/* Bottom Navigation (Mobile) */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-surface-200 flex items-center justify-around p-2 pb-safe z-50">
-        {navItems.map((item) => {
+        {filteredItems.map((item) => {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           
           return (

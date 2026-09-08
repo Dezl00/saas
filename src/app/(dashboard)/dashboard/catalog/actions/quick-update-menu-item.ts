@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { uploadImageToCloudinary } from "@/lib/upload";
+import { hasPermission } from "@/lib/permissions";
 
 export async function quickUpdateMenuItem(itemId: string, data: { name?: string; price?: number; categoryId?: string }) {
   try {
     const session = await auth();
     if (!session?.user) return { error: "غير مصرح لك" };
+    if (!hasPermission(session, "catalog", "update")) return { error: "ليس لديك صلاحية لتعديل منتجات" };
 
     const item = await prisma.menuItem.findUnique({ where: { id: itemId } });
     if (!item) return { error: "الصنف غير موجود" };

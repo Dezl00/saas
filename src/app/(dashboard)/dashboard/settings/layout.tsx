@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Store, Palette, MapPin, Bell, CreditCard, Import } from "lucide-react";
+import { Store, Palette, MapPin, Bell, CreditCard, Import, Users } from "lucide-react";
 
 export default function SettingsLayout({
   children,
@@ -18,6 +18,7 @@ export default function SettingsLayout({
     { name: "الفروع", href: "/dashboard/settings/branches", icon: MapPin },
     { name: "مناطق التوصيل", href: "/dashboard/settings/delivery-areas", icon: MapPin },
     { name: "الاشتراك والفوترة", href: "/dashboard/settings/billing", icon: CreditCard },
+    { name: "الفريق", href: "/dashboard/settings/staff", icon: Users },
   ];
 
   return (

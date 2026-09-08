@@ -4,10 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { CouponType } from "@prisma/client";
+import { hasPermission } from "@/lib/permissions";
 
 export async function addCoupon(formData: FormData) {
   const session = await auth();
   if (!session?.user?.storeId) return { error: "غير مصرح" };
+  if (!hasPermission(session, "coupons", "create")) return { error: "ليس لديك صلاحية لإضافة كوبونات" };
 
   const code = formData.get("code") as string;
   const type = formData.get("type") as CouponType;

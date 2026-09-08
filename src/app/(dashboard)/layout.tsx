@@ -15,7 +15,7 @@ export default async function DashboardLayout({
   await connection();
   const session = await auth();
 
-  if (!session || (session.user.role !== "OWNER" && session.user.role !== "ADMIN")) {
+  if (!session || (session.user.role !== "OWNER" && session.user.role !== "ADMIN" && session.user.role !== "STAFF")) {
     redirect("/login");
   }
 
@@ -62,7 +62,7 @@ export default async function DashboardLayout({
       dir="rtl"
       style={customColorStyles}
     >
-      <Sidebar />
+      <Sidebar session={session?.user ? { role: session.user.role, staffPermissions: (session.user as any).staffPermissions } : undefined} />
       
       {/* Main Content Area */}
       <div className="flex-1 md:mr-64 flex flex-col min-h-screen relative w-full max-w-full">

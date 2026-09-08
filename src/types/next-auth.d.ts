@@ -7,6 +7,8 @@ declare module "next-auth" {
       id: string;
       role: string;
       storeId: string | null;
+      staffId?: string | null;
+      staffPermissions?: any;
       name?: string | null;
       email?: string | null;
       image?: string | null;
@@ -16,6 +18,8 @@ declare module "next-auth" {
   interface User {
     role: string;
     storeId: string | null;
+    staffId?: string | null;
+    staffPermissions?: any;
   }
 }
 
@@ -24,5 +28,7 @@ declare module "next-auth/jwt" {
     role: string;
     id: string;
     storeId: string | null;
+    staffId?: string | null;
+    staffPermissions?: any;
   }
 }

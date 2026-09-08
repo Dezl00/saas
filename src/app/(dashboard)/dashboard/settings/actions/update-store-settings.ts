@@ -3,12 +3,14 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { hasPermission } from "@/lib/permissions";
 
 export async function updateStoreSettings(formData: FormData) {
   const session = await auth();
   if (!session?.user?.storeId) {
     return { error: "غير مصرح لك بالقيام بهذه العملية" };
   }
+  if (!hasPermission(session, "settings", "update")) return { error: "ليس لديك صلاحية لتعديل الإعدادات" };
 
   // Check if this is a working hours only update
   const isWorkingHoursOnly = formData.get("isWorkingHoursOnly") === "true";
