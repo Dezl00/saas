@@ -52,13 +52,16 @@ export default async function HomePage() {
   ];
 
   const planFeatureTranslations: Record<string, string> = {
-    products: "المنتجات",
-    orders: "الطلبات",
-    staff: "حسابات الموظفين",
-    custom_domain: "دومين خاص",
+    products: "منتجات",
+    orders: "طلبات",
+    staff: "حسابات موظفين",
+    customDomain: "دومين خاص",
     support: "دعم فني",
-    ai_credits: "رصيد الذكاء الاصطناعي",
-    remove_branding: "إزالة حقوق المنصة"
+    ai: "تعديل الصور بالذكاء الاصطناعي",
+    qr: "قائمة طعام QR",
+    reports: "إحصائيات متقدمة",
+    branches: "فروع",
+    removeBranding: "إزالة حقوق المنصة",
   };
 
   return (
@@ -67,40 +70,59 @@ export default async function HomePage() {
       <MarketingNav platformName={platformName} platformLogo={platformLogo} />
 
       {/* ─── Hero ─── */}
-      <section className="relative lg:sticky lg:top-0 lg:h-screen flex flex-col justify-center bg-white lg:z-[1]">
-        <div className="py-12 sm:pt-[180px] sm:pb-28 px-5 sm:px-8">
-          <div className="max-w-4xl mx-auto text-center">
-            <Reveal delay={0.08}>
-              <h1 className="text-[32px] sm:text-[52px] lg:text-[64px] font-black text-surface-950 leading-[1.15] tracking-tight mb-5 sm:mb-7">
-                أنشئ متجرك الإلكتروني{" "}
-                <span className="text-primary-600">واستقبل طلباتك</span>{" "}
-                في دقائق
-              </h1>
-            </Reveal>
+      <section className="relative lg:sticky lg:top-0 lg:h-screen flex flex-col justify-center bg-white lg:z-[1] overflow-hidden">
+        <div className="py-16 sm:pt-[140px] sm:pb-20 px-5 sm:px-8 max-w-7xl mx-auto w-full">
+          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+            
+            {/* Text Side (Right in RTL) */}
+            <div className="flex-1 text-center lg:text-start lg:order-1 z-10 w-full">
+              <Reveal delay={0.08}>
+                <h1 className="text-[32px] sm:text-[46px] lg:text-[56px] font-black text-surface-950 leading-[1.2] tracking-tight mb-5 sm:mb-7">
+                  أنشئ متجرك الإلكتروني{" "}
+                  <span className="text-primary-600">واستقبل طلباتك</span>{" "}
+                  في دقائق
+                </h1>
+              </Reveal>
 
-            <Reveal delay={0.14}>
-              <p className="text-base sm:text-lg text-surface-500 max-w-xl mx-auto mb-8 sm:mb-10 leading-[1.8] font-medium">
-                منصة متكاملة للمطاعم والمقاهي. ارفع منتجاتك، شارك رابطك، واستقبل الطلبات مباشرة على واتساب أو لوحة التحكم.
-              </p>
-            </Reveal>
+              <Reveal delay={0.14}>
+                <p className="text-base sm:text-lg text-surface-500 max-w-xl mx-auto lg:mx-0 mb-8 sm:mb-10 leading-[1.8] font-medium">
+                  منصة متكاملة للمطاعم والمقاهي. ارفع منتجاتك، شارك رابطك، واستقبل الطلبات مباشرة على واتساب أو لوحة التحكم.
+                </p>
+              </Reveal>
 
-            <Reveal delay={0.2}>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <Link
-                  href="/register"
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3.5 text-[15px] font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-[16px] transition-colors"
-                >
-                  ابدأ تجربتك المجانية
-                  <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
-                </Link>
-                <Link
-                  href="#features"
-                  className="w-full sm:w-auto flex items-center justify-center px-7 py-3.5 text-[15px] font-bold text-surface-700 bg-surface-50 hover:bg-surface-100 rounded-[16px] transition-colors border border-surface-200"
-                >
-                  اكتشف المزايا
-                </Link>
-              </div>
-            </Reveal>
+              <Reveal delay={0.2}>
+                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+                  <Link
+                    href="/register"
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 text-[15px] font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-[16px] transition-colors shadow-md shadow-primary-600/20"
+                  >
+                    ابدأ تجربتك المجانية
+                    <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
+                  </Link>
+                  <Link
+                    href="#features"
+                    className="w-full sm:w-auto flex items-center justify-center px-8 py-3.5 text-[15px] font-bold text-surface-700 bg-surface-50 hover:bg-surface-100 rounded-[16px] transition-colors border border-surface-200"
+                  >
+                    اكتشف المزايا
+                  </Link>
+                </div>
+              </Reveal>
+            </div>
+
+            {/* Image Side (Left in RTL, Bottom on Mobile) */}
+            <div className="flex-1 w-full lg:order-2 relative z-0 mt-8 lg:mt-0">
+              <Reveal delay={0.3}>
+                <Image 
+                  src="/hero-mockup.png" 
+                  alt="Platform Mockup" 
+                  width={1000} 
+                  height={800} 
+                  className="w-full h-auto object-contain transform lg:scale-[1.15] lg:-translate-x-8 origin-center drop-shadow-2xl"
+                  priority
+                />
+              </Reveal>
+            </div>
+
           </div>
         </div>
       </section>
