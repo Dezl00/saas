@@ -29,24 +29,23 @@ export function StackingSection({ children, index, total, className = "", isDark
   });
 
   const isLast = index === total - 1;
-  
-  // "ينطوي" effect: scale down, fade, and slight push down as it gets covered
-  const scale = useTransform(scrollYProgress, [0, 1], [1, isLast ? 1 : 0.9]);
-  const opacity = useTransform(scrollYProgress, [0, 1], [1, isLast ? 1 : 0.3]);
-  const y = useTransform(scrollYProgress, [0, 1], [0, isLast ? 0 : 50]);
+  // To make it look like it's being covered without becoming a "window",
+  // we just use a slight parallax push-down and darken it, but KEEP it full width!
+  const opacity = useTransform(scrollYProgress, [0, 1], [1, isLast ? 1 : 0.5]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, isLast ? 0 : 100]); // parallax effect
 
   if (!isDesktop) {
-    // Normal rendering for mobile to allow native scrolling
+    // Normal rendering for mobile
     return <section className={className}>{children}</section>;
   }
 
   return (
-    <div ref={containerRef} className={`relative w-full h-[100vh] ${isDark ? 'bg-black' : 'bg-[#FAFAFA]'}`}>
+    <div ref={containerRef} className="relative w-full h-screen">
       <motion.section 
-        style={{ scale, opacity, y }} 
-        className={`sticky top-0 w-full h-[100vh] flex flex-col justify-center overflow-hidden origin-top shadow-[0_30px_60px_rgba(0,0,0,0.15)] rounded-b-[40px] ${className}`}
+        style={{ opacity, y }} 
+        className={`sticky top-0 w-full h-screen flex flex-col justify-center overflow-hidden ${className}`}
       >
-        <div className="w-full max-h-[100vh] overflow-y-auto no-scrollbar">
+        <div className="w-full max-h-screen overflow-y-auto no-scrollbar">
           {children}
         </div>
       </motion.section>
