@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  /* Color System - Premium Restaurant SaaS */
-  --color-primary-50: oklch(0.97 0.01 250);
-  --color-primary-100: oklch(0.93 0.03 250);
-  --color-primary-200: oklch(0.86 0.06 250);
-  --color-primary-300: oklch(0.77 0.1 250);
-  --color-primary-400: oklch(0.66 0.15 250);
-  --color-primary-500: oklch(0.55 0.2 250);
-  --color-primary-600: oklch(0.47 0.2 250);
-  --color-primary-700: oklch(0.4 0.18 250);
-  --color-primary-800: oklch(0.35 0.14 250);
-  --color-primary-900: oklch(0.3 0.1 250);
-  --color-primary-950: oklch(0.22 0.08 250);
+  /* Color System - Premium Restaurant SaaS (Green/Lime Theme) */
+  --color-primary-50: oklch(0.97 0.04 145);
+  --color-primary-100: oklch(0.93 0.08 145);
+  --color-primary-200: oklch(0.88 0.12 145);
+  --color-primary-300: oklch(0.82 0.16 145);
+  --color-primary-400: oklch(0.74 0.2 145);
+  --color-primary-500: oklch(0.65 0.22 145);
+  --color-primary-600: oklch(0.55 0.2 145);
+  --color-primary-700: oklch(0.45 0.16 145);
+  --color-primary-800: oklch(0.35 0.12 145);
+  --color-primary-900: oklch(0.28 0.1 145);
+  --color-primary-950: oklch(0.2 0.06 145);
 
   /* Accent - Warm Orange/Amber */
   --color-accent-50: oklch(0.98 0.02 70);
