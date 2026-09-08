@@ -87,7 +87,7 @@ export function CustomDomainWizard({ initialDomain }: { initialDomain: any }) {
       {error && <div className="p-4 bg-error-50 text-error-700 rounded-[24px] border-2 border-error-100 font-bold text-sm">{error}</div>}
       {success && <div className="p-4 bg-success-50 text-success-700 rounded-[24px] border-2 border-success-100 font-bold text-sm">{success}</div>}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-6 bg-surface-50 rounded-[24px] gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-6 bg-white border border-surface-200 rounded-[24px] gap-4">
         <div>
           <p className="text-sm font-bold text-surface-500 mb-1">الدومين الحالي</p>
           <p className="font-black text-xl text-surface-950" dir="ltr">{initialDomain.name}</p>
@@ -98,15 +98,15 @@ export function CustomDomainWizard({ initialDomain }: { initialDomain: any }) {
               <CheckCircle className="w-4 h-4" /> متصل
             </span>
           ) : (
-            <span className="flex items-center gap-1.5 text-warning-700 bg-warning-50 px-4 py-2 rounded-full text-sm font-bold">
-              <Clock className="w-4 h-4" /> قيد المعالجة ({initialDomain.status})
+            <span className="flex items-center gap-1.5 text-warning-700 bg-warning-50 px-4 py-2 rounded-full text-sm font-bold animate-pulse">
+              <Clock className="w-4 h-4" /> جاري التحقق من الربط
             </span>
           )}
         </div>
       </div>
 
       {initialDomain.status !== "CONNECTED" && initialDomain.dnsRecords && (
-        <div className="bg-surface-50 rounded-[24px] p-6">
+        <div className="bg-white border border-surface-200 rounded-[24px] p-6">
           <div className="mb-6">
             <h4 className="font-black text-surface-950 text-lg">إعدادات DNS المطلوبة</h4>
             <p className="text-sm font-medium text-surface-500 mt-1">
@@ -114,23 +114,23 @@ export function CustomDomainWizard({ initialDomain }: { initialDomain: any }) {
             </p>
           </div>
           
-          <div className="space-y-3" dir="ltr">
+          <div className="flex flex-col" dir="ltr">
             {initialDomain.name.split('.').length === 2 ? (
               <>
                 {initialDomain.dnsRecords.a && (
-                  <div className="bg-white rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-surface-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-5 border-b border-surface-100">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 flex-1">
                       <div className="flex items-center gap-3 w-24">
                         <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Type</span>
-                        <span className="bg-surface-100 text-surface-700 px-2.5 py-1 rounded-[8px] font-mono text-sm font-bold">A</span>
+                        <span className="text-surface-900 font-mono text-base font-bold">A</span>
                       </div>
                       <div className="flex items-center gap-3 w-24">
                         <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Name</span>
-                        <span className="font-mono text-surface-900 font-bold">@</span>
+                        <span className="text-surface-900 font-mono text-base font-bold">@</span>
                       </div>
                       <div className="flex items-center gap-3 flex-1 truncate">
                         <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Value</span>
-                        <span className="font-mono text-surface-900 font-bold truncate">{initialDomain.dnsRecords.a}</span>
+                        <span className="text-surface-900 font-mono text-base font-bold truncate">{initialDomain.dnsRecords.a}</span>
                       </div>
                     </div>
                     <button onClick={() => copyToClipboard(initialDomain.dnsRecords.a)} className="shrink-0 text-primary-600 hover:text-primary-800 text-sm font-bold bg-primary-50 hover:bg-primary-100 px-5 py-2.5 rounded-[12px] transition-colors w-full sm:w-auto">
@@ -139,19 +139,19 @@ export function CustomDomainWizard({ initialDomain }: { initialDomain: any }) {
                   </div>
                 )}
                 {initialDomain.dnsRecords.cname && (
-                  <div className="bg-white rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-surface-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-5">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 flex-1">
                       <div className="flex items-center gap-3 w-24">
                         <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Type</span>
-                        <span className="bg-surface-100 text-surface-700 px-2.5 py-1 rounded-[8px] font-mono text-sm font-bold">CNAME</span>
+                        <span className="text-surface-900 font-mono text-base font-bold">CNAME</span>
                       </div>
                       <div className="flex items-center gap-3 w-24">
                         <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Name</span>
-                        <span className="font-mono text-surface-900 font-bold">www</span>
+                        <span className="text-surface-900 font-mono text-base font-bold">www</span>
                       </div>
                       <div className="flex items-center gap-3 flex-1 truncate">
                         <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Value</span>
-                        <span className="font-mono text-surface-900 font-bold truncate">
+                        <span className="text-surface-900 font-mono text-base font-bold truncate">
                           {initialDomain.dnsRecords.cname?.includes("vercel-dns") ? "almenu.pro" : initialDomain.dnsRecords.cname}
                         </span>
                       </div>
@@ -163,19 +163,19 @@ export function CustomDomainWizard({ initialDomain }: { initialDomain: any }) {
                 )}
               </>
             ) : (
-              <div className="bg-white rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-surface-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-5">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 flex-1">
                   <div className="flex items-center gap-3 w-24">
                     <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Type</span>
-                    <span className="bg-surface-100 text-surface-700 px-2.5 py-1 rounded-[8px] font-mono text-sm font-bold">CNAME</span>
+                    <span className="text-surface-900 font-mono text-base font-bold">CNAME</span>
                   </div>
                   <div className="flex items-center gap-3 w-24">
                     <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Name</span>
-                    <span className="font-mono text-surface-900 font-bold">{initialDomain.name.split('.')[0]}</span>
+                    <span className="text-surface-900 font-mono text-base font-bold">{initialDomain.name.split('.')[0]}</span>
                   </div>
                   <div className="flex items-center gap-3 flex-1 truncate">
                     <span className="text-surface-400 text-xs uppercase tracking-wider font-bold">Value</span>
-                    <span className="font-mono text-surface-900 font-bold truncate">
+                    <span className="text-surface-900 font-mono text-base font-bold truncate">
                       {initialDomain.dnsRecords.cname?.includes("vercel-dns") ? "almenu.pro" : initialDomain.dnsRecords.cname}
                     </span>
                   </div>
