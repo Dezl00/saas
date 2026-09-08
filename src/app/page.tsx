@@ -17,7 +17,7 @@ import {
 export default async function HomePage() {
   let platformName = "منصتك";
   let platformLogo: string | null = null;
-  let plans = [];
+  let plans: any[] = [];
   
   try {
     const settings = await prisma.platformSetting.findUnique({ where: { id: "1" } });
