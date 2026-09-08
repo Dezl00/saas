@@ -4,15 +4,14 @@ import {
   Store,
   ChevronLeft,
   Check,
-  Star,
   QrCode,
-  Palette,
   Globe,
   BarChart3,
-  Shield,
   Smartphone,
   Zap,
   MessageSquare,
+  Layers,
+  Infinity as InfinityIcon,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
@@ -21,6 +20,7 @@ import {
   FeatureDashboard,
   FeatureWhatsApp,
 } from "@/components/marketing/AnimatedFeatures";
+import { MarketingNav } from "@/components/marketing/MarketingNav";
 
 export default async function HomePage() {
   let platformName = "منصتك";
@@ -43,55 +43,32 @@ export default async function HomePage() {
   }
 
   const features = [
-    { icon: Store, title: "متجرك في دقائق", desc: "أنشئ متجرك الإلكتروني واستقبل أول طلب خلال 5 دقائق فقط.", color: "bg-primary-50 text-primary-600" },
-    { icon: Zap, title: "ذكاء اصطناعي", desc: "صوّر المنيو واترك الذكاء الاصطناعي يستخرج الأصناف لك تلقائياً.", color: "bg-amber-50 text-amber-600" },
-    { icon: MessageSquare, title: "طلبات واتساب", desc: "استقبل كل طلب مباشرة على واتساب بتفاصيله كاملة ومنظمة.", color: "bg-green-50 text-green-600" },
-    { icon: Globe, title: "دومين خاص", desc: "اربط متجرك بدومينك الخاص لتبدو أكثر احترافية أمام عملائك.", color: "bg-blue-50 text-blue-600" },
-    { icon: QrCode, title: "QR Code فوري", desc: "شارك QR Code مخصص لمتجرك واطبعه على طاولاتك وبطاقاتك.", color: "bg-purple-50 text-purple-600" },
-    { icon: Palette, title: "تخصيص كامل", desc: "غيّر الألوان والخطوط والشعار ليعكس هوية مطعمك الحقيقية.", color: "bg-rose-50 text-rose-600" },
-    { icon: BarChart3, title: "إحصائيات مفصلة", desc: "تابع مبيعاتك ومنتجاتك الأكثر طلباً لحظة بلحظة من لوحة التحكم.", color: "bg-cyan-50 text-cyan-600" },
-    { icon: Shield, title: "آمن وموثوق", desc: "حماية كاملة لبيانات متجرك وعملائك بأحدث تقنيات التشفير.", color: "bg-emerald-50 text-emerald-600" },
-    { icon: Smartphone, title: "يعمل على كل جهاز", desc: "تصميم متجاوب يعمل بنفس الكفاءة على الجوال والتابلت والكمبيوتر.", color: "bg-orange-50 text-orange-600" },
+    { icon: InfinityIcon, title: "منتجات غير محدودة", desc: "أضف عدداً لا نهائياً من المنتجات، والأقسام، والإضافات بدون أي قيود.", color: "bg-white/5 text-white" },
+    { icon: Zap, title: "ذكاء اصطناعي", desc: "صوّر المنيو واترك الذكاء الاصطناعي يستخرج الأصناف لك تلقائياً.", color: "bg-white/5 text-white" },
+    { icon: MessageSquare, title: "طلبات واتساب", desc: "استقبل كل طلب مباشرة على واتساب بتفاصيله كاملة ومنظمة.", color: "bg-white/5 text-white" },
+    { icon: QrCode, title: "QR Code فوري", desc: "شارك QR Code مخصص لمتجرك واطبعه على طاولاتك وبطاقاتك.", color: "bg-white/5 text-white" },
+    { icon: BarChart3, title: "إحصائيات مفصلة", desc: "تابع مبيعاتك ومنتجاتك الأكثر طلباً لحظة بلحظة من لوحة التحكم.", color: "bg-white/5 text-white" },
+    { icon: Smartphone, title: "يعمل على كل جهاز", desc: "تصميم متجاوب يعمل بنفس الكفاءة على الجوال والتابلت والكمبيوتر.", color: "bg-white/5 text-white" },
   ];
+
+  const planFeatureTranslations: Record<string, string> = {
+    products: "المنتجات",
+    orders: "الطلبات",
+    staff: "حسابات الموظفين",
+    custom_domain: "دومين خاص",
+    support: "دعم فني",
+    ai_credits: "رصيد الذكاء الاصطناعي",
+    remove_branding: "إزالة حقوق المنصة"
+  };
 
   return (
     <div className={`min-h-screen bg-white selection:bg-primary-100 selection:text-primary-900 overflow-x-hidden font-${dashboardFont}`}>
       {/* ─── Navbar ─── */}
-      <nav className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-sm border-b border-surface-100">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="flex items-center justify-between h-[72px]">
-            <Link href="/" className="flex items-center gap-2.5">
-              {platformLogo ? (
-                <Image src={platformLogo} alt={platformName} width={140} height={36} className="h-9 w-auto object-contain" />
-              ) : (
-                <>
-                  <Store className="w-7 h-7 text-primary-600" />
-                  <span className="font-black text-lg text-surface-950 tracking-tight">{platformName}</span>
-                </>
-              )}
-            </Link>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="hidden sm:inline-flex px-5 py-2.5 text-sm font-bold text-surface-600 hover:text-surface-900 transition-colors">
-                تسجيل الدخول
-              </Link>
-              <Link href="/register" className="px-5 py-2.5 text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-[14px] transition-colors">
-                ابدأ مجاناً
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <MarketingNav platformName={platformName} platformLogo={platformLogo} />
 
       {/* ─── Hero ─── */}
       <section className="pt-[140px] pb-20 sm:pt-[180px] sm:pb-28 px-5 sm:px-8">
         <div className="max-w-4xl mx-auto text-center">
-          <Reveal>
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-50 text-primary-700 text-xs sm:text-sm font-bold mb-8 border border-primary-100">
-              <Star className="w-3.5 h-3.5" fill="currentColor" />
-              {platformName} — المنصة الأسهل لإدارة متجرك
-            </div>
-          </Reveal>
-
           <Reveal delay={0.08}>
             <h1 className="text-[32px] sm:text-[52px] lg:text-[64px] font-black text-surface-950 leading-[1.15] tracking-tight mb-7">
               أنشئ متجرك الإلكتروني{" "}
@@ -127,14 +104,14 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Features Grid ─── */}
-      <section id="features" className="py-20 sm:py-28 bg-[#1C1C1E] px-5 sm:px-8">
+      <section id="features" className="py-20 sm:py-28 bg-[#0A0A0B] px-5 sm:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
             <div className="text-center mb-16">
               <h2 className="text-2xl sm:text-4xl font-black text-white mb-4 tracking-tight">
                 كل ما تحتاجه في مكان واحد
               </h2>
-              <p className="text-[#8E8E93] text-base sm:text-lg max-w-lg mx-auto font-medium">
+              <p className="text-[#A1A1AA] text-base sm:text-lg max-w-lg mx-auto font-medium">
                 أدوات احترافية صُممت لتبسيط إدارة متجرك وزيادة مبيعاتك
               </p>
             </div>
@@ -143,12 +120,12 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {features.map((f, i) => (
               <Reveal key={i} delay={i * 0.05}>
-                <div className="bg-[#2C2C2E] border border-[#3A3A3C] rounded-[20px] p-6 h-full hover:border-primary-500 transition-colors group">
-                  <div className={`w-11 h-11 rounded-[14px] ${f.color} flex items-center justify-center mb-5`}>
+                <div className="bg-[#18181B] border border-[#27272A] rounded-[20px] p-6 h-full hover:border-primary-500/50 transition-colors group">
+                  <div className={`w-11 h-11 rounded-[14px] ${f.color} flex items-center justify-center mb-5 group-hover:bg-primary-500 group-hover:text-white transition-colors`}>
                     <f.icon className="w-5 h-5" />
                   </div>
                   <h3 className="text-[17px] font-black text-white mb-2">{f.title}</h3>
-                  <p className="text-[#8E8E93] text-sm leading-[1.7] font-medium">{f.desc}</p>
+                  <p className="text-[#A1A1AA] text-sm leading-[1.7] font-medium">{f.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -157,7 +134,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: Products ─── */}
-      <section className="py-20 sm:py-28 px-5 sm:px-8 bg-white">
+      <section id="how-it-works" className="py-20 sm:py-28 px-5 sm:px-8 bg-white">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
             <div className="flex-1 lg:order-2">
@@ -189,22 +166,22 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Showcase: Dashboard ─── */}
-      <section className="py-20 sm:py-28 px-5 sm:px-8 bg-[#1C1C1E]">
+      <section className="py-20 sm:py-28 px-5 sm:px-8 bg-[#0A0A0B]">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
             <div className="flex-1">
               <Reveal>
-                <span className="text-sm font-bold text-blue-400 mb-3 block">لوحة التحكم</span>
+                <span className="text-sm font-bold text-primary-500 mb-3 block">لوحة التحكم</span>
                 <h3 className="text-2xl sm:text-[36px] font-black text-white leading-[1.2] mb-5 tracking-tight">
                   تابع إحصائياتك ومبيعاتك لحظة بلحظة
                 </h3>
-                <p className="text-[#8E8E93] text-base leading-[1.8] font-medium mb-8">
+                <p className="text-[#A1A1AA] text-base leading-[1.8] font-medium mb-8">
                   لوحة تحكم عصرية تعرض لك عدد الطلبات، الإيرادات، المنتجات الأكثر مبيعاً، وكل ما تحتاجه لاتخاذ قرارات أفضل.
                 </p>
                 <ul className="space-y-3">
                   {["إحصائيات يومية وأسبوعية وشهرية", "أكثر المنتجات مبيعاً", "واجهة سريعة ومتجاوبة مع الجوال"].map((t, i) => (
-                    <li key={i} className="flex items-center gap-2.5 text-[#AEAEB2] text-sm font-bold">
-                      <div className="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+                    <li key={i} className="flex items-center gap-2.5 text-[#D4D4D8] text-sm font-bold">
+                      <div className="w-5 h-5 rounded-full bg-primary-500/20 text-primary-400 flex items-center justify-center shrink-0">
                         <Check className="w-3 h-3" />
                       </div>
                       {t}
@@ -253,7 +230,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Pricing ─── */}
-      <section id="pricing" className="py-20 sm:py-28 bg-white px-5 sm:px-8">
+      <section id="pricing" className="py-20 sm:py-28 bg-surface-50 border-t border-surface-100 px-5 sm:px-8">
         <div className="max-w-6xl mx-auto">
           <Reveal>
             <div className="text-center mb-14">
@@ -267,25 +244,25 @@ export default async function HomePage() {
           </Reveal>
 
           {plans.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
               {plans.map((plan: any, i: number) => {
                 const isPopular = plan.sortOrder === 1;
                 return (
                   <Reveal key={plan.id} delay={i * 0.08}>
-                    <div className={`relative bg-white rounded-[24px] p-7 flex flex-col h-full border ${isPopular ? "border-primary-500" : "border-surface-200"}`}>
+                    <div className={`relative bg-white rounded-[28px] p-8 flex flex-col h-full border-2 ${isPopular ? "border-primary-500 shadow-xl shadow-primary-500/10" : "border-surface-100"}`}>
                       {isPopular && (
                         <div className="absolute -top-3 inset-x-0 flex justify-center">
-                          <span className="bg-primary-600 text-white text-[11px] font-bold px-4 py-1 rounded-full">الأكثر طلباً</span>
+                          <span className="bg-primary-600 text-white text-[12px] font-bold px-4 py-1.5 rounded-full tracking-wide">الأكثر طلباً</span>
                         </div>
                       )}
 
-                      <h3 className="text-xl font-black text-surface-950 mb-1">{plan.name}</h3>
+                      <h3 className="text-[22px] font-black text-surface-950 mb-2">{plan.name}</h3>
                       {plan.description && (
-                        <p className="text-surface-500 text-sm font-medium mb-5">{plan.description}</p>
+                        <p className="text-surface-500 text-sm font-medium mb-6">{plan.description}</p>
                       )}
 
-                      <div className="mb-7">
-                        <span className="text-[38px] font-black text-surface-950 leading-none">
+                      <div className="mb-8">
+                        <span className="text-[44px] font-black text-surface-950 leading-none">
                           {Number(plan.price) === 0 ? "مجاناً" : Number(plan.price)}
                         </span>
                         {Number(plan.price) > 0 && (
@@ -295,33 +272,38 @@ export default async function HomePage() {
                         )}
                       </div>
 
-                      <div className="flex-1 mb-7">
-                        <ul className="space-y-3">
+                      <div className="flex-1 mb-8">
+                        <ul className="space-y-4">
                           {plan.features &&
                             typeof plan.features === "object" &&
-                            Object.entries(plan.features).map(([key, val]: [string, any], j: number) => (
-                              <li key={j} className="flex items-start gap-2.5">
-                                <div className="w-[18px] h-[18px] rounded-full bg-primary-50 text-primary-600 flex items-center justify-center shrink-0 mt-0.5">
-                                  <Check className="w-3 h-3" />
-                                </div>
-                                <span className="text-surface-600 text-sm font-medium">
-                                  {typeof val === "boolean" && val
-                                    ? key
-                                    : typeof val !== "boolean"
-                                    ? `${val} ${key}`
-                                    : ""}
-                                </span>
-                              </li>
-                            ))}
+                            Object.entries(plan.features).map(([key, val]: [string, any], j: number) => {
+                              const translatedKey = planFeatureTranslations[key] || key;
+                              const isIncluded = val === true || (typeof val === 'number' && val > 0) || typeof val === 'string';
+                              
+                              if (!isIncluded && val !== false && val !== 0) return null;
+
+                              return (
+                                <li key={j} className="flex items-start gap-3">
+                                  <div className={`w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isIncluded ? 'bg-primary-50 text-primary-600' : 'bg-surface-100 text-surface-400'}`}>
+                                    <Check className="w-3.5 h-3.5" />
+                                  </div>
+                                  <span className={`text-[15px] font-medium ${isIncluded ? 'text-surface-700' : 'text-surface-400 line-through'}`}>
+                                    {typeof val === "boolean"
+                                      ? translatedKey
+                                      : `${val === -1 ? 'غير محدود' : val} ${translatedKey}`}
+                                  </span>
+                                </li>
+                              )
+                            })}
                         </ul>
                       </div>
 
                       <Link
                         href="/register"
-                        className={`block w-full py-3.5 rounded-[16px] font-bold text-center text-[15px] transition-colors ${
+                        className={`block w-full py-4 rounded-[18px] font-bold text-center text-[16px] transition-all hover:scale-[1.02] ${
                           isPopular
-                            ? "bg-primary-600 text-white hover:bg-primary-700"
-                            : "bg-surface-50 text-surface-900 hover:bg-surface-100 border border-surface-200"
+                            ? "bg-primary-600 text-white hover:bg-primary-700 shadow-md shadow-primary-600/20"
+                            : "bg-surface-50 text-primary-600 hover:bg-primary-50 hover:text-primary-700 border border-surface-200"
                         }`}
                       >
                         {Number(plan.price) === 0 ? "ابدأ مجاناً" : "اشترك الآن"}
@@ -340,14 +322,19 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Footer ─── */}
-      <footer className="bg-[#1C1C1E] py-10 px-5 sm:px-8">
-        <div className="max-w-6xl mx-auto text-center">
+      <footer className="bg-[#0A0A0B] py-12 px-5 sm:px-8 border-t border-[#18181B]">
+        <div className="max-w-6xl mx-auto text-center flex flex-col items-center">
           {platformLogo ? (
-            <Image src={platformLogo} alt={platformName} width={100} height={28} className="mx-auto h-7 w-auto object-contain brightness-0 invert opacity-30 mb-5" />
+            <Image src={platformLogo} alt={platformName} width={120} height={32} className="h-8 w-auto object-contain brightness-0 invert opacity-40 mb-6 hover:opacity-100 transition-opacity" />
           ) : (
-            <p className="text-[#636366] font-bold text-sm mb-5">{platformName}</p>
+            <p className="text-[#A1A1AA] font-bold text-lg mb-6">{platformName}</p>
           )}
-          <p className="text-[#48484A] text-xs font-medium">
+          <div className="flex gap-6 mb-8">
+            <Link href="#features" className="text-[#71717A] hover:text-white transition-colors text-sm font-medium">المميزات</Link>
+            <Link href="#pricing" className="text-[#71717A] hover:text-white transition-colors text-sm font-medium">الأسعار</Link>
+            <Link href="/login" className="text-[#71717A] hover:text-white transition-colors text-sm font-medium">دخول المنصة</Link>
+          </div>
+          <p className="text-[#52525B] text-xs font-medium">
             © {new Date().getFullYear()} {platformName}. جميع الحقوق محفوظة.
           </p>
         </div>
