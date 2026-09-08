@@ -41,7 +41,7 @@ export default async function StaffLoginPage({
             <p className="text-surface-500">مرحباً بك في {store.name}</p>
           </div>
 
-          <StaffLoginForm subdomain={store.subdomain} />
+          <StaffLoginForm subdomain={store.subdomain || ""} />
         </div>
         
         <p className="text-center text-sm text-surface-400 mt-6 font-medium">
