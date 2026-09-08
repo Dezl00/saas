@@ -34,15 +34,6 @@ export default async function HomePage() {
     // Fallback
   }
 
-  const features = [
-    { icon: InfinityIcon, title: "منتجات غير محدودة", desc: "أضف عدداً لا نهائياً من المنتجات، والأقسام، والإضافات بدون أي قيود.", color: "bg-white/5 text-white" },
-    { icon: Zap, title: "ذكاء اصطناعي", desc: "صوّر المنيو واترك الذكاء الاصطناعي يستخرج الأصناف لك تلقائياً.", color: "bg-white/5 text-white" },
-    { icon: MessageSquare, title: "طلبات واتساب", desc: "استقبل كل طلب مباشرة على واتساب بتفاصيله كاملة ومنظمة.", color: "bg-white/5 text-white" },
-    { icon: QrCode, title: "QR Code فوري", desc: "شارك QR Code مخصص لمتجرك واطبعه على طاولاتك وبطاقاتك.", color: "bg-white/5 text-white" },
-    { icon: BarChart3, title: "إحصائيات مفصلة", desc: "تابع مبيعاتك ومنتجاتك الأكثر طلباً لحظة بلحظة من لوحة التحكم.", color: "bg-white/5 text-white" },
-    { icon: Smartphone, title: "يعمل على كل جهاز", desc: "تصميم متجاوب يعمل بنفس الكفاءة على الجوال والتابلت والكمبيوتر.", color: "bg-white/5 text-white" },
-  ];
-
   const planFeatureTranslations: Record<string, string> = {
     products: "منتجات",
     orders: "طلبات",
