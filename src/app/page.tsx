@@ -21,7 +21,6 @@ import {
   FeatureWhatsApp,
 } from "@/components/marketing/AnimatedFeatures";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
-import { StackingSection } from "@/components/marketing/StackingSection";
 
 export default async function HomePage() {
   let platformName = "منصتك";
@@ -68,7 +67,7 @@ export default async function HomePage() {
       <MarketingNav platformName={platformName} platformLogo={platformLogo} />
 
       {/* ─── Hero ─── */}
-      <StackingSection index={0} total={6} className="bg-white">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[1]">
         <div className="py-20 sm:pt-[180px] sm:pb-28 px-5 sm:px-8">
           <div className="max-w-4xl mx-auto text-center">
             <Reveal delay={0.08}>
@@ -104,10 +103,10 @@ export default async function HomePage() {
             </Reveal>
           </div>
         </div>
-      </StackingSection>
+      </section>
 
       {/* ─── Features Grid ─── */}
-      <StackingSection index={1} total={6} isDark className="bg-[#0A0A0B]">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[2] shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
         <div id="features" className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <Reveal>
@@ -136,10 +135,10 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </StackingSection>
+      </section>
 
       {/* ─── Showcase: Products ─── */}
-      <StackingSection index={2} total={6} className="bg-white">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[3] shadow-[0_-20px_50px_rgba(0,0,0,0.15)]">
         <div id="how-it-works" className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
@@ -170,10 +169,10 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </StackingSection>
+      </section>
 
       {/* ─── Showcase: Dashboard ─── */}
-      <StackingSection index={3} total={6} isDark className="bg-[#0A0A0B]">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-[#0A0A0B] z-[4] shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
         <div className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
@@ -204,10 +203,10 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </StackingSection>
+      </section>
 
       {/* ─── Showcase: WhatsApp ─── */}
-      <StackingSection index={4} total={6} className="bg-white">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-white z-[5] shadow-[0_-20px_50px_rgba(0,0,0,0.15)]">
         <div className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
@@ -238,10 +237,10 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </StackingSection>
+      </section>
 
       {/* ─── Pricing ─── */}
-      <StackingSection index={5} total={6} className="bg-surface-50 border-t border-surface-100">
+      <section className="lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center bg-surface-50 border-t border-surface-100 z-[6] shadow-[0_-20px_50px_rgba(0,0,0,0.15)]">
         <div id="pricing" className="py-20 sm:py-28 px-5 sm:px-8">
           <div className="max-w-6xl mx-auto">
             <Reveal>
@@ -332,7 +331,7 @@ export default async function HomePage() {
             )}
           </div>
         </div>
-      </StackingSection>
+      </section>
 
       {/* ─── Footer ─── */}
       <footer className="bg-[#0A0A0B] py-12 px-5 sm:px-8 border-t border-[#18181B]">
