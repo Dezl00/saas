@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { User, Lock, LogIn, Loader2, Store } from "lucide-react";
+import { User, Lock, LogIn, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 export default function StaffLoginForm({ subdomain }: { subdomain: string }) {
@@ -17,10 +17,9 @@ export default function StaffLoginForm({ subdomain }: { subdomain: string }) {
     const formData = new FormData(e.currentTarget);
     const username = formData.get("username") as string;
     const password = formData.get("password") as string;
-    const storeSubdomain = (formData.get("storeSubdomain") as string) || subdomain;
 
-    if (!username || !password || !storeSubdomain) {
-      toast.error("يرجى إدخال جميع البيانات المطلوبة");
+    if (!username || !password) {
+      toast.error("يرجى إدخال اسم المستخدم وكلمة المرور");
       setLoading(false);
       return;
     }
@@ -31,11 +30,11 @@ export default function StaffLoginForm({ subdomain }: { subdomain: string }) {
         loginType: "staff",
         username,
         password,
-        storeSubdomain: storeSubdomain.trim(),
+        storeSubdomain: subdomain,
       });
 
       if (res?.error) {
-        toast.error("بيانات الدخول غير صحيحة، تأكد من البيانات المدخلة");
+        toast.error("بيانات الدخول غير صحيحة، تأكد من اسم المستخدم وكلمة المرور");
         setLoading(false);
       } else {
         toast.success("تم تسجيل الدخول بنجاح");
@@ -50,27 +49,6 @@ export default function StaffLoginForm({ subdomain }: { subdomain: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {!subdomain && (
-        <div>
-          <label className="block text-sm font-medium text-surface-700 mb-1.5">
-            رابط المتجر (Subdomain)
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-surface-400">
-              <Store className="h-5 w-5" />
-            </div>
-            <input
-              name="storeSubdomain"
-              type="text"
-              required
-              dir="ltr"
-              disabled={loading}
-              className="block w-full pl-4 pr-11 py-3.5 bg-surface-50 border border-surface-200 rounded-[24px] text-surface-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-left font-medium"
-              placeholder="store-name"
-            />
-          </div>
-        </div>
-      )}
 
       <div>
         <label className="block text-sm font-medium text-surface-700 mb-1.5">
