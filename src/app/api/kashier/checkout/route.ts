@@ -21,9 +21,7 @@ export async function POST(request: Request) {
     const path = `/?payment=${settings.kashierMid}-${orderId}-${amount}-${currency}`;
     const hash = crypto.createHmac('sha256', settings.kashierSecret).update(path).digest('hex');
 
-    const baseUrl = settings.kashierMode === "live" 
-      ? "https://checkout.kashier.io" 
-      : "https://test-checkout.kashier.io";
+    const baseUrl = "https://checkout.kashier.io";
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     const successUrl = `${appUrl}/api/kashier/callback?status=success`;
