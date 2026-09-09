@@ -13,6 +13,13 @@ export async function updatePlatformSettings(formData: FormData) {
   const enableEmailOtp = formData.get("enableEmailOtp") === "true";
   const enablePhoneOtp = formData.get("enablePhoneOtp") === "true";
   
+  // Kashier Settings
+  const kashierEnabled = formData.get("kashierEnabled") === "true";
+  const kashierMode = formData.get("kashierMode") as string || "test";
+  const kashierMid = formData.get("kashierMid") as string || "";
+  const kashierApiKey = formData.get("kashierApiKey") as string || "";
+  const kashierSecret = formData.get("kashierSecret") as string || "";
+  
   let logoStr: string | File | null | undefined = formData.get("logo") as string | File | null;
   if (logoStr && typeof logoStr !== "string" && logoStr.size > 0) {
     const { uploadImageToCloudinary } = await import("@/lib/upload");
@@ -35,6 +42,11 @@ export async function updatePlatformSettings(formData: FormData) {
       supportWhatsapp,
       enableEmailOtp,
       enablePhoneOtp,
+      kashierEnabled,
+      kashierMode,
+      kashierMid,
+      kashierApiKey,
+      kashierSecret,
       ...(logoStr !== undefined ? { logo: logoStr as string } : {}) 
     },
     create: { 
@@ -43,6 +55,11 @@ export async function updatePlatformSettings(formData: FormData) {
       supportWhatsapp,
       enableEmailOtp,
       enablePhoneOtp,
+      kashierEnabled,
+      kashierMode,
+      kashierMid,
+      kashierApiKey,
+      kashierSecret,
       logo: (logoStr as string) || "" 
     },
   });

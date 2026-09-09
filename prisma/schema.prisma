@@ -464,6 +464,13 @@ model PlatformSetting {
   trialDays       Int      @default(7)
   graceDays       Int      @default(3)
   archiveDays     Int      @default(30)
+
+  // Kashier Settings
+  kashierEnabled  Boolean  @default(false)
+  kashierMode     String   @default("test") // test or live
+  kashierMid      String?
+  kashierApiKey   String?
+  kashierSecret   String?
   
   updatedAt       DateTime @updatedAt
 }

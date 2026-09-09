@@ -7,12 +7,33 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useEffect, useRef } from "react";
 
-export function CheckoutForm({ planId, methods, storeId }: { planId: string, methods: any[], storeId: string }) {
+export function CheckoutForm({ 
+  planId, 
+  methods, 
+  storeId,
+  kashierEnabled,
+  kashierSettings,
+  planPrice,
+  planName,
+  storeName,
+  storeEmail
+}: { 
+  planId: string, 
+  methods: any[], 
+  storeId: string,
+  kashierEnabled?: boolean,
+  kashierSettings?: any,
+  planPrice?: string,
+  planName?: string,
+  storeName?: string,
+  storeEmail?: string
+}) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(submitPaymentRequestAction, null);
   const [selectedMethod, setSelectedMethod] = useState<string>(methods[0]?.id || "");
   const [fileName, setFileName] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isKashierPending, setIsKashierPending] = useState(false);
 
   useEffect(() => {
     if (state?.success) {
@@ -23,7 +44,59 @@ export function CheckoutForm({ planId, methods, storeId }: { planId: string, met
     }
   }, [state, router]);
 
+  const handleKashierCheckout = async () => {
+    setIsKashierPending(true);
+    try {
+      const res = await fetch("/api/kashier/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId, storeId })
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        toast.error(data.error || "حدث خطأ أثناء تهيئة الدفع");
+        setIsKashierPending(false);
+      }
+    } catch (e) {
+      toast.error("حدث خطأ في الاتصال بالخادم");
+      setIsKashierPending(false);
+    }
+  };
+
   const activeMethodObj = methods.find(m => m.id === selectedMethod);
+
+  if (kashierEnabled && kashierSettings) {
+    return (
+      <div className="bg-white rounded-[24px] border border-surface-200 overflow-hidden p-6 sm:p-8 space-y-6 text-center">
+        <h3 className="text-xl font-bold text-surface-900 mb-2">الدفع الإلكتروني عبر كاشير</h3>
+        <p className="text-surface-500 text-sm max-w-md mx-auto mb-6">
+          سيتم تحويلك إلى بوابة الدفع الآمنة كاشير لإتمام عملية الاشتراك والدفع باستخدام البطاقة البنكية أو المحافظ الإلكترونية.
+        </p>
+
+        <div className="bg-primary-50 p-6 rounded-[24px] inline-block w-full max-w-sm border border-primary-100 mb-6">
+          <div className="text-surface-600 text-sm mb-1">المبلغ المطلوب للدفع</div>
+          <div className="text-3xl font-black text-primary-600">{planPrice} ج.م</div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleKashierCheckout}
+          disabled={isKashierPending}
+          className="w-full inline-flex justify-center items-center gap-2 px-8 py-4 text-lg font-bold text-white bg-primary-600 rounded-[24px] hover:bg-primary-700 transition-colors disabled:opacity-70 max-w-sm mx-auto"
+        >
+          {isKashierPending ? <Loader2 className="w-6 h-6 animate-spin" /> : null}
+          الدفع الآن
+        </button>
+        
+        <div className="text-xs text-surface-400 flex items-center justify-center gap-1 mt-4">
+          <span>مدعوم بواسطة</span>
+          <span className="font-bold">Kashier</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form action={formAction} className="bg-white rounded-[24px] border border-surface-200 overflow-hidden ">
@@ -107,7 +180,7 @@ export function CheckoutForm({ planId, methods, storeId }: { planId: string, met
                     type="file" 
                     accept="image/*" 
                     className="sr-only" 
-                    required 
+                    required={!kashierEnabled} 
                     ref={fileInputRef}
                     onChange={(e) => {
                       if (e.target.files && e.target.files.length > 0) {

@@ -33,6 +33,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ planI
     orderBy: { sortOrder: "asc" }
   });
 
+  const platformSettings = await prisma.platformSetting.findFirst();
+
   let features = plan.features as any;
   if (typeof features === 'string') {
     try { features = JSON.parse(features); } catch (e) { features = {}; }
@@ -131,7 +133,21 @@ export default async function CheckoutPage({ params }: { params: Promise<{ planI
 
         {/* Payment Methods and Upload */}
         <div className="md:col-span-2">
-          <CheckoutForm planId={plan.id} methods={methods} storeId={store.id} />
+          <CheckoutForm 
+            planId={plan.id} 
+            methods={methods} 
+            storeId={store.id} 
+            kashierEnabled={platformSettings?.kashierEnabled || false} 
+            kashierSettings={{
+              mode: platformSettings?.kashierMode,
+              mid: platformSettings?.kashierMid,
+              apiKey: platformSettings?.kashierApiKey
+            }}
+            planPrice={plan.price.toString()}
+            planName={plan.name}
+            storeName={store.name}
+            storeEmail={session.user?.email || ""}
+          />
         </div>
 
       </div>
