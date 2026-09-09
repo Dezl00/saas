@@ -23,11 +23,10 @@ export async function POST(request: Request) {
 
     const baseUrl = "https://checkout.kashier.io";
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const successUrl = `${appUrl}/api/kashier/callback?status=success`;
-    const failureUrl = `${appUrl}/api/kashier/callback?status=failure`;
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.headers.get("origin") || "https://almenu.pro";
+    const merchantRedirect = `${appUrl}/api/kashier/callback`;
 
-    const redirectUrl = `${baseUrl}/?merchantId=${settings.kashierMid}&orderId=${orderId}&amount=${amount}&currency=${currency}&hash=${hash}&mode=${settings.kashierMode}&successUrl=${encodeURIComponent(successUrl)}&failureUrl=${encodeURIComponent(failureUrl)}&metaData=${encodeURIComponent(JSON.stringify({ planId, storeId }))}`;
+    const redirectUrl = `${baseUrl}/?merchantId=${settings.kashierMid}&orderId=${orderId}&amount=${amount}&currency=${currency}&hash=${hash}&mode=${settings.kashierMode}&merchantRedirect=${encodeURIComponent(merchantRedirect)}&metaData=${encodeURIComponent(JSON.stringify({ planId, storeId }))}&display=ar`;
 
     return NextResponse.json({ url: redirectUrl });
 
