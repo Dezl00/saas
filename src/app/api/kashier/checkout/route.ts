@@ -14,12 +14,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "بوابة الدفع غير مفعلة أو غير مهيأة" }, { status: 400 });
     }
 
-    const orderId = `SUB-${storeId}-${Date.now()}`;
-    const amount = plan.price.toString();
+    // Use a shorter order ID (max 32 chars is safer for some gateways)
+    const orderId = `SUB-${storeId.substring(0,8)}-${Date.now()}`;
+    // Kashier sometimes requires exactly 2 decimal places for amount validation
+    const amount = Number(plan.price).toFixed(2);
     const currency = "EGP";
 
-    const path = `/?payment=${settings.kashierMid}-${orderId}-${amount}-${currency}`;
-    const hash = crypto.createHmac('sha256', settings.kashierSecret).update(path).digest('hex');
+    const path = `/?payment=${settings.kashierMid.trim()}-${orderId}-${amount}-${currency}`;
+    const hash = crypto.createHmac('sha256', settings.kashierSecret.trim()).update(path).digest('hex');
 
     const baseUrl = "https://checkout.kashier.io";
 
