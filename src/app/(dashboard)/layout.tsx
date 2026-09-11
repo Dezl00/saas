@@ -35,9 +35,9 @@ export default async function DashboardLayout({
       console.error("Error fetching platform settings:", e);
       return null;
     })),
-    !isAdminImpersonating
-      ? import("@/lib/prisma").then(m => m.prisma.store.findUnique({ 
-          where: { userId: session.user.id },
+    session.user.storeId
+      ? import("@/lib/prisma").then(m => m.prisma.store.findUnique({
+          where: { id: session.user.storeId as string },
           include: { subscription: { include: { plan: true } } }
         }))
       : Promise.resolve(null)
