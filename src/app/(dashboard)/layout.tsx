@@ -6,6 +6,7 @@ import { Toaster } from "react-hot-toast";
 import { PageTransitionLoader } from "@/components/ui/PageTransitionLoader";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { connection } from "next/server";
+import { SubscriptionGuard } from "@/components/dashboard/SubscriptionGuard";
 
 export default async function DashboardLayout({
   children,
@@ -26,14 +27,20 @@ export default async function DashboardLayout({
     redirect("/admin");
   }
 
-  const [userData, platformSettings] = await Promise.all([
+  const [userData, platformSettings, storeData] = await Promise.all([
     session.user.role === "OWNER" && !isAdminImpersonating 
       ? import("@/lib/prisma").then(m => m.prisma.user.findUnique({ where: { id: session.user.id }, select: { onboardingStep: true } }))
       : Promise.resolve(null),
     import("@/lib/prisma").then(m => m.prisma.platformSetting.findFirst().catch(e => {
       console.error("Error fetching platform settings:", e);
       return null;
-    }))
+    })),
+    !isAdminImpersonating
+      ? import("@/lib/prisma").then(m => m.prisma.store.findUnique({ 
+          where: { userId: session.user.id },
+          include: { subscription: { include: { plan: true } } }
+        }))
+      : Promise.resolve(null)
   ]);
 
   if (userData && userData.onboardingStep < 4) {
@@ -62,7 +69,11 @@ export default async function DashboardLayout({
       dir="rtl"
       style={customColorStyles}
     >
-      <Sidebar session={session?.user ? { role: session.user.role, staffPermissions: (session.user as any).staffPermissions } : undefined} />
+      <SubscriptionGuard subscription={storeData?.subscription} />
+      <Sidebar 
+        session={session?.user ? { role: session.user.role, staffPermissions: (session.user as any).staffPermissions } : undefined} 
+        subscription={storeData?.subscription}
+      />
       
       {/* Main Content Area */}
       <div className="flex-1 md:mr-64 flex flex-col min-h-screen relative w-full max-w-full">

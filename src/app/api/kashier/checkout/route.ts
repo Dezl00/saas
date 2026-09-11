@@ -30,8 +30,8 @@ export async function POST(request: Request) {
 
     // kashierApiKey = the long secret key starting with efaefd (used for backend authorization)
     // kashierSecret = the short payment api key starting with 9c73ab
-    const authSecret = settings.kashierApiKey.trim();
-    const apiKey = settings.kashierSecret.trim();
+    const authSecret = settings.kashierApiKey?.trim() || "";
+    const apiKey = settings.kashierSecret?.trim() || "";
 
     const payload = {
       amount,

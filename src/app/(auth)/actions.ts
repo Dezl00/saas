@@ -65,6 +65,48 @@ async function createUserWithStore(userData: any, isVerified: boolean, otpMethod
   });
 
   try {
+    const platformSettings = await prisma.platformSetting.findFirst();
+    const trialDays = platformSettings?.trialDays || 7;
+    
+    let proPlan = await prisma.plan.findFirst({
+      where: { name: "الباقة الاحترافية" }
+    });
+    
+    if (!proPlan) {
+      proPlan = await prisma.plan.findFirst({ orderBy: { price: 'desc' } });
+    }
+    
+    if (!proPlan) {
+      proPlan = await prisma.plan.create({
+        data: {
+          name: "الباقة الاحترافية",
+          price: 99,
+          durationDays: 30,
+          features: {}
+        }
+      });
+    }
+
+    const store = await prisma.store.findUnique({ where: { userId: user.id } });
+    if (store) {
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + trialDays);
+      
+      await prisma.subscription.create({
+        data: {
+          storeId: store.id,
+          planId: proPlan.id,
+          status: "TRIAL",
+          startDate: new Date(),
+          endDate: endDate
+        }
+      });
+    }
+  } catch (err) {
+    console.error("Failed to create trial subscription:", err);
+  }
+
+  try {
     const msg = otpMethod === 'EMAIL' 
       ? `سجل ${user.name} حساباً جديداً بالمنصة (مفعل بالبريد).`
       : otpMethod === 'PHONE'

@@ -17,6 +17,7 @@ import { hasPermission, type PermissionModule } from "@/lib/permissions";
 
 interface SidebarProps {
   session?: any;
+  subscription?: any;
 }
 
 const navItems = [
@@ -27,7 +28,7 @@ const navItems = [
   { href: "/dashboard/settings", icon: Settings, label: "الإعدادات", module: "settings" as PermissionModule },
 ];
 
-export function Sidebar({ session }: SidebarProps) {
+export function Sidebar({ session, subscription }: SidebarProps) {
   const pathname = usePathname();
 
   const filteredItems = navItems.filter((item) => {
@@ -74,7 +75,44 @@ export function Sidebar({ session }: SidebarProps) {
           })}
         </nav>
 
-        <div className="p-4 border-t border-surface-100 flex-shrink-0">
+        <div className="p-4 border-t border-surface-100 flex-shrink-0 flex flex-col gap-4">
+          {subscription && (
+            <div className="bg-primary-50 rounded-[20px] p-4 border border-primary-100">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-bold text-primary-900">{subscription.plan?.name || "الباقة الحالية"}</span>
+                <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", subscription.status === "TRIAL" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700")}>
+                  {subscription.status === "TRIAL" ? "فترة تجريبية" : "مفعلة"}
+                </span>
+              </div>
+              {subscription.status === "TRIAL" && (
+                <div className="mt-3">
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-primary-700 font-medium">الأيام المتبقية</span>
+                    <span className="font-bold text-primary-900">
+                      {Math.max(0, Math.ceil((new Date(subscription.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))} يوم
+                    </span>
+                  </div>
+                  <div className="w-full bg-primary-200/50 rounded-full h-1.5 overflow-hidden">
+                    <div 
+                      className="bg-amber-500 h-full rounded-full transition-all" 
+                      style={{ 
+                        width: `${Math.min(100, Math.max(0, (Math.max(0, Math.ceil((new Date(subscription.endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) / 7) * 100))}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+              {subscription.status !== "TRIAL" && subscription.endDate && (
+                <div className="mt-2 text-xs text-primary-700 font-medium flex justify-between">
+                  <span>تاريخ الانتهاء:</span>
+                  <span>{new Date(subscription.endDate).toLocaleDateString("ar-EG")}</span>
+                </div>
+              )}
+              <Link href="/dashboard/settings/billing" className="mt-3 block text-center text-xs font-bold text-primary-600 bg-white border border-primary-200 py-1.5 rounded-xl hover:bg-primary-50 transition-colors">
+                ترقية الباقة
+              </Link>
+            </div>
+          )}
           <Link
             href="/api/auth/signout"
             className="flex items-center gap-3 w-full px-4 py-3 rounded-[24px] text-error-500 hover:bg-red-50 transition-all"
