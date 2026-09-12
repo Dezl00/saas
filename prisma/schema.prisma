@@ -472,6 +472,9 @@ model PlatformSetting {
   kashierApiKey   String?
   kashierSecret   String?
   
+  // Telegram Bot State
+  telegramBotState String?  @db.Text
+  
   updatedAt       DateTime @updatedAt
 }
 
