@@ -136,17 +136,30 @@ export async function POST(req: NextRequest) {
           if (fileData.ok) {
             const telegramFilePath = `https://api.telegram.org/file/bot${token}/${fileData.result.file_path}`;
             
-            // Upload to Cloudinary to make it publicly accessible and hide bot token
+            // Download the image first
+            const imageRes = await fetch(telegramFilePath);
+            const imageBuffer = await imageRes.arrayBuffer();
+            const base64String = Buffer.from(imageBuffer).toString('base64');
+            const dataUri = `data:image/jpeg;base64,${base64String}`;
+
+            // Upload to Cloudinary
             cloudinary.config({
               cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
               api_key: process.env.CLOUDINARY_API_KEY,
               api_secret: process.env.CLOUDINARY_API_SECRET,
             });
-            const uploadResult = await cloudinary.uploader.upload(telegramFilePath, { folder: 'almenu' });
+            
+            const uploadResult = await new Promise((resolve, reject) => {
+              cloudinary.uploader.upload(dataUri, { folder: 'almenu' }, (error, result) => {
+                if (error || !result) reject(error);
+                else resolve(result);
+              });
+            }) as any;
+            
             logoUrl = uploadResult.secure_url;
           }
         } catch (e) {
-          console.error(e);
+          console.error("Error uploading logo to Cloudinary:", e);
         }
       } else if (text !== "تخطي") {
         await sendTelegramMessage("❌ يرجى إرسال صورة أو كتابة 'تخطي'.");
@@ -190,6 +203,7 @@ export async function POST(req: NextRequest) {
               whatsappNumber: state.data.whatsapp,
               primaryColor: state.data.color !== "#000000" ? state.data.color : null,
               logo: state.data.logo,
+              favicon: state.data.logo, // Set favicon to logo as well
             }
           });
         }
