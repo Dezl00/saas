@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createUserWithStore } from "@/app/(auth)/actions";
 import { sendTelegramMessage } from "@/lib/telegram";
 import { prisma } from "@/lib/prisma";
+import { v2 as cloudinary } from "cloudinary";
+import { slugifyArabic } from "@/lib/slugify";
 
 // Helper to get bot state
 async function getBotState() {
@@ -126,16 +128,22 @@ export async function POST(req: NextRequest) {
       let logoUrl = null;
       
       if (photo && photo.length > 0) {
-        // Here we could technically download the photo from Telegram and upload to Cloudinary.
-        // For simplicity in this step without complex file streams, we can acknowledge it.
-        // Actually, Telegram bot API gives a file_id. We need an extra request to get the URL.
         const fileId = photo[photo.length - 1].file_id;
         try {
           const token = process.env.TELEGRAM_BOT_TOKEN;
           const fileRes = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`);
           const fileData = await fileRes.json();
           if (fileData.ok) {
-            logoUrl = `https://api.telegram.org/file/bot${token}/${fileData.result.file_path}`;
+            const telegramFilePath = `https://api.telegram.org/file/bot${token}/${fileData.result.file_path}`;
+            
+            // Upload to Cloudinary to make it publicly accessible and hide bot token
+            cloudinary.config({
+              cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+              api_key: process.env.CLOUDINARY_API_KEY,
+              api_secret: process.env.CLOUDINARY_API_SECRET,
+            });
+            const uploadResult = await cloudinary.uploader.upload(telegramFilePath, { folder: 'almenu' });
+            logoUrl = uploadResult.secure_url;
           }
         } catch (e) {
           console.error(e);
@@ -148,7 +156,7 @@ export async function POST(req: NextRequest) {
       state.data.logo = logoUrl;
       
       // FINALIZE CREATION
-      await sendTelegramMessage("⏳ جاري إنشاء المتجر، يرجى الانتظار...");
+      await sendTelegramMessage("⏳ جاري إنشاء المتجر والروابط، يرجى الانتظار...");
       
       try {
         const userData = { 
@@ -158,15 +166,26 @@ export async function POST(req: NextRequest) {
           phone: state.data.phone 
         };
         
-        // This creates user, store, plan, etc.
         const createdUser = await createUserWithStore(userData, true, null);
         
-        // Update the created store with the extra details
+        // Generate Subdomain
+        let baseSubdomain = slugifyArabic(state.data.storeName);
+        if (!baseSubdomain) baseSubdomain = "store";
+        
+        let subdomain = baseSubdomain;
+        let counter = 1;
+        while (await prisma.store.findUnique({ where: { subdomain } })) {
+          subdomain = `${baseSubdomain}-${counter}`;
+          counter++;
+        }
+
         const store = await prisma.store.findUnique({ where: { userId: createdUser.id } });
         if (store) {
           await prisma.store.update({
             where: { id: store.id },
             data: {
+              name: state.data.storeName,
+              subdomain: subdomain,
               address: state.data.address,
               whatsappNumber: state.data.whatsapp,
               primaryColor: state.data.color !== "#000000" ? state.data.color : null,
@@ -175,7 +194,7 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        await sendTelegramMessage(`🎉 <b>تم إنشاء المتجر وتحديث بياناته بنجاح!</b>\n\nاسم المتجر: ${state.data.storeName}\nالإيميل: ${state.data.email}\nرابط المتجر (مبدئي): https://${store?.subdomain}.almenu.pro`);
+        await sendTelegramMessage(`🎉 <b>تم إنشاء المتجر بنجاح!</b>\n\nالاسم: ${state.data.storeName}\nالإيميل: ${state.data.email}\nرابط المتجر: https://${subdomain}.almenu.pro`);
       } catch (err: any) {
         await sendTelegramMessage(`❌ <b>فشل إنشاء المتجر:</b> ${err.message}`);
       }
