@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sendOTP } from "@/lib/email";
 import { checkRateLimit, getClientIP } from "@/lib/rate-limit";
+import { sendTelegramMessage } from "@/lib/telegram";
 
 const SECRET_KEY = process.env.NEXTAUTH_SECRET;
 if (!SECRET_KEY) {
@@ -41,7 +42,7 @@ function decryptData(text: string): any {
   }
 }
 
-async function createUserWithStore(userData: any, isVerified: boolean, otpMethod?: 'EMAIL' | 'PHONE' | null) {
+export async function createUserWithStore(userData: any, isVerified: boolean, otpMethod?: 'EMAIL' | 'PHONE' | null) {
   const hashedPassword = await bcrypt.hash(userData.password, 10);
   const user = await prisma.user.create({
     data: {
@@ -121,6 +122,10 @@ async function createUserWithStore(userData: any, isVerified: boolean, otpMethod
         link: `/admin/users`
       }
     });
+
+    // Send Telegram Notification
+    const telegramMsg = `🎉 <b>متجر جديد!</b>\nالاسم: ${user.name}\nالإيميل: ${user.email}\nرقم الهاتف: ${user.phone || 'غير محدد'}`;
+    await sendTelegramMessage(telegramMsg);
   } catch (e) {
     console.error("Failed to notify admin", e);
   }
