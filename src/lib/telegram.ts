@@ -1,4 +1,4 @@
-export async function sendTelegramMessage(text: string) {
+export async function sendTelegramMessage(text: string, reply_markup?: any) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
   
@@ -17,6 +17,7 @@ export async function sendTelegramMessage(text: string) {
         chat_id: chatId,
         text,
         parse_mode: "HTML",
+        ...(reply_markup && { reply_markup }),
       }),
     });
     

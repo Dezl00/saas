@@ -47,19 +47,53 @@ export async function POST(req: NextRequest) {
     const text = (body.message.text || "").trim();
     const photo = body.message.photo;
 
-    // Command: /cancel
-    if (text === "/cancel") {
+    const MAIN_MENU = {
+      keyboard: [
+        [{ text: "➕ إنشاء متجر جديد" }, { text: "📊 إحصائيات النظام" }],
+        [{ text: "❌ إلغاء العملية" }]
+      ],
+      resize_keyboard: true
+    };
+
+    const SKIP_MENU = {
+      keyboard: [[{ text: "تخطي" }], [{ text: "❌ إلغاء العملية" }]],
+      resize_keyboard: true,
+      one_time_keyboard: true
+    };
+
+    // Global Commands
+    if (text === "/start") {
       await saveBotState({ step: "IDLE", data: {} });
-      await sendTelegramMessage("❌ تم إلغاء العملية الحالية.");
+      await sendTelegramMessage("👋 مرحباً بك يا مدير في لوحة التحكم السريعة!\nماذا تريد أن تفعل اليوم؟", MAIN_MENU);
+      return NextResponse.json({ success: true });
+    }
+
+    if (text === "/cancel" || text === "❌ إلغاء العملية" || text === "إلغاء") {
+      await saveBotState({ step: "IDLE", data: {} });
+      await sendTelegramMessage("✅ تم إلغاء العملية الحالية والعودة للقائمة الرئيسية.", MAIN_MENU);
+      return NextResponse.json({ success: true });
+    }
+
+    if (text === "📊 إحصائيات النظام") {
+      const storesCount = await prisma.store.count();
+      const usersCount = await prisma.user.count();
+      const activeSubs = await prisma.subscription.count({ where: { status: "ACTIVE" } });
+      const trialSubs = await prisma.subscription.count({ where: { status: "TRIAL" } });
+      
+      const statsMsg = `📊 <b>إحصائيات النظام</b>\n\n🏪 إجمالي المتاجر: ${storesCount}\n👥 إجمالي المستخدمين: ${usersCount}\n✅ الاشتراكات المفعلة: ${activeSubs}\n⏳ الاشتراكات التجريبية: ${trialSubs}`;
+      await sendTelegramMessage(statsMsg, MAIN_MENU);
       return NextResponse.json({ success: true });
     }
 
     const state = await getBotState();
 
     // Command: /newstore
-    if (text === "/newstore") {
+    if (text === "/newstore" || text === "➕ إنشاء متجر جديد") {
       await saveBotState({ step: "WAITING_EMAIL", data: {} });
-      await sendTelegramMessage("✅ لنبدأ في إنشاء المتجر خطوة بخطوة.\n\nالرجاء إدخال **البريد الإلكتروني** لصاحب المتجر:\n(أو أرسل /cancel للإلغاء)");
+      await sendTelegramMessage("✅ لنبدأ في إنشاء المتجر خطوة بخطوة.\n\nالرجاء إدخال <b>البريد الإلكتروني</b> لصاحب المتجر:\n(أو اضغط إلغاء)", {
+        keyboard: [[{ text: "❌ إلغاء العملية" }]],
+        resize_keyboard: true
+      });
       return NextResponse.json({ success: true });
     }
 
@@ -72,7 +106,7 @@ export async function POST(req: NextRequest) {
       state.data.email = text;
       state.step = "WAITING_PASSWORD";
       await saveBotState(state);
-      await sendTelegramMessage("✅ ممتاز. الآن أرسل **كلمة المرور** لحساب صاحب المتجر:");
+      await sendTelegramMessage("✅ ممتاز. الآن أرسل <b>كلمة المرور</b> لحساب صاحب المتجر:");
       return NextResponse.json({ success: true });
     }
 
@@ -80,7 +114,7 @@ export async function POST(req: NextRequest) {
       state.data.password = text;
       state.step = "WAITING_NAME";
       await saveBotState(state);
-      await sendTelegramMessage("✅ الآن أرسل **اسم المتجر** (مثال: قصر الشام):");
+      await sendTelegramMessage("✅ الآن أرسل <b>اسم المتجر</b> (مثال: قصر الشام):");
       return NextResponse.json({ success: true });
     }
 
@@ -88,31 +122,31 @@ export async function POST(req: NextRequest) {
       state.data.storeName = text;
       state.step = "WAITING_ADDRESS";
       await saveBotState(state);
-      await sendTelegramMessage("✅ أرسل **عنوان المتجر**:");
+      await sendTelegramMessage("✅ أرسل <b>عنوان المتجر</b>:", SKIP_MENU);
       return NextResponse.json({ success: true });
     }
 
     if (state.step === "WAITING_ADDRESS") {
-      state.data.address = text;
+      state.data.address = text === "تخطي" ? "" : text;
       state.step = "WAITING_PHONE";
       await saveBotState(state);
-      await sendTelegramMessage("✅ أرسل **رقم الهاتف الأساسي**:");
+      await sendTelegramMessage("✅ أرسل <b>رقم الهاتف الأساسي</b>:", SKIP_MENU);
       return NextResponse.json({ success: true });
     }
 
     if (state.step === "WAITING_PHONE") {
-      state.data.phone = text;
+      state.data.phone = text === "تخطي" ? "" : text;
       state.step = "WAITING_WHATSAPP";
       await saveBotState(state);
-      await sendTelegramMessage("✅ أرسل **رقم الواتساب** (مع رمز الدولة، مثال: 2010...):");
+      await sendTelegramMessage("✅ أرسل <b>رقم الواتساب</b> (مع رمز الدولة، مثال: 2010...):", SKIP_MENU);
       return NextResponse.json({ success: true });
     }
 
     if (state.step === "WAITING_WHATSAPP") {
-      state.data.whatsapp = text;
+      state.data.whatsapp = text === "تخطي" ? "" : text;
       state.step = "WAITING_COLOR";
       await saveBotState(state);
-      await sendTelegramMessage("✅ أرسل **اللون الأساسي** للمتجر (Hex Code) مثل: #ff0000\n(أو اكتب 'تخطي' لاستخدام اللون الافتراضي)");
+      await sendTelegramMessage("✅ أرسل <b>اللون الأساسي</b> للمتجر (Hex Code) مثل: #ff0000", SKIP_MENU);
       return NextResponse.json({ success: true });
     }
 
@@ -120,7 +154,7 @@ export async function POST(req: NextRequest) {
       state.data.color = text === "تخطي" ? "#000000" : text;
       state.step = "WAITING_LOGO";
       await saveBotState(state);
-      await sendTelegramMessage("✅ أخيراً، أرسل **صورة الشعار (Logo)** للمتجر:\n(أو اكتب 'تخطي')");
+      await sendTelegramMessage("✅ أخيراً، أرسل <b>صورة الشعار (Logo)</b> للمتجر:", SKIP_MENU);
       return NextResponse.json({ success: true });
     }
 
@@ -208,9 +242,9 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        await sendTelegramMessage(`🎉 <b>تم إنشاء المتجر بنجاح!</b>\n\nالاسم: ${state.data.storeName}\nالإيميل: ${state.data.email}\nرابط المتجر: https://${subdomain}.almenu.pro`);
+        await sendTelegramMessage(`🎉 <b>تم إنشاء المتجر بنجاح!</b>\n\nالاسم: ${state.data.storeName}\nالإيميل: ${state.data.email}\nرابط المتجر: https://${subdomain}.almenu.pro`, MAIN_MENU);
       } catch (err: any) {
-        await sendTelegramMessage(`❌ <b>فشل إنشاء المتجر:</b> ${err.message}`);
+        await sendTelegramMessage(`❌ <b>فشل إنشاء المتجر:</b> ${err.message}`, MAIN_MENU);
       }
 
       // Reset state
