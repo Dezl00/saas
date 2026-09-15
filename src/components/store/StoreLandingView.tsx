@@ -87,7 +87,7 @@ export function StoreLandingView({ store, categories, subdomain }: { store: Stor
             return (
             <Link 
               key={cat.id} 
-              href={`/menu#category-${cat.name.replace(/\s+/g, '-')}`}
+              href={`/menu#category-${cat.id}`}
               className="flex flex-col items-center group p-3 sm:p-5 rounded-[20px] sm:rounded-[24px] border transition-all hover:shadow-md"
               style={{ borderColor: primaryColor }}
             >

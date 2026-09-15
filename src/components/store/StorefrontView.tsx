@@ -64,6 +64,18 @@ export function StorefrontView({
     return () => observer.disconnect();
   }, [categories]);
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.hash && window.location.hash.startsWith("#category-")) {
+      const id = window.location.hash.substring(1);
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 300); // Wait a bit for render
+    }
+  }, []);
+
   const [selectedProduct, setSelectedProduct] = useState<MenuItem | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
