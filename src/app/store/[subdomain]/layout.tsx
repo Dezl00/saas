@@ -12,6 +12,7 @@ import { formatWhatsappNumber } from "@/lib/utils";
 import Image from "next/image";
 import { getStoreInfo, getPlatformSettings } from "./data";
 import { PushNotificationPopup } from "@/components/store/PushNotificationPopup";
+import { Toaster } from "react-hot-toast";
 
 function extractIframeSrc(html: string): string | null {
   const match = html.match(/src=["'](https:\/\/(?:www\.google\.com\/maps|maps\.google\.com|www\.google\.[a-z.]+\/maps)[^"']*)["']/);
@@ -146,6 +147,7 @@ export default async function StoreLayout({
 
   return (
     <CartProvider storeId={store.id}>
+      <Toaster position="top-center" />
       <link href={googleFontUrl} rel="stylesheet" />
       <div 
         className={`min-h-screen pb-0 flex flex-col ${isDarkSolid ? 'bg-black text-white' : 'bg-white text-surface-950'}`}

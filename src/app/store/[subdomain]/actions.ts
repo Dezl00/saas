@@ -129,14 +129,16 @@ export async function placeOrderAction(formData: FormData) {
 
     // Atomic order number generation + order creation in a transaction
     const order = await prisma.$transaction(async (tx) => {
-      // Get next order number atomically with row-level lock
-      const result = await tx.$queryRaw<{ next_number: number }[]>`
-        SELECT COALESCE(MAX("orderNumber"), 999) + 1 as next_number
-        FROM "Order"
-        WHERE "storeId" = ${storeId}
-        FOR UPDATE
-      `;
-      const orderNumber = result[0]?.next_number ?? 1000;
+      // Lock the store row to serialize order creation for this store
+      await tx.$queryRaw`SELECT id FROM "Store" WHERE id = ${storeId} FOR UPDATE`;
+
+      // Get the current max order number
+      const lastOrder = await tx.order.findFirst({
+        where: { storeId },
+        orderBy: { orderNumber: 'desc' },
+        select: { orderNumber: true }
+      });
+      const orderNumber = (lastOrder?.orderNumber ?? 999) + 1;
 
       return tx.order.create({
         data: {
