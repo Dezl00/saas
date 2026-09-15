@@ -8,6 +8,7 @@ import { updateContactSettings } from "./actions/update-contact-settings";
 import { SubmitButton } from "@/components/dashboard/SubmitButton";
 import { ImageUpload } from "@/components/dashboard/ImageUpload";
 import { ClientForm } from "@/components/dashboard/ClientForm";
+import { ResetOrdersButton } from "./components/ResetOrdersButton";
 
 export const metadata = {
   title: "الإعدادات العامة | لوحة التحكم",
@@ -542,7 +543,21 @@ export default async function SettingsPage() {
         </ClientForm>
       </div>
 
+      {/* منطقة الخطر (Danger Zone) */}
+      <div className="bg-white border-2 border-error-100 rounded-[32px] p-6 lg:p-8 relative overflow-hidden">
+        <div className="absolute top-0 start-0 w-2 h-full bg-error-500"></div>
+        <h3 className="text-xl font-bold text-error-600 mb-2 flex items-center gap-2">
+          منطقة الخطر (إدارة البيانات)
+        </h3>
+        <p className="text-surface-500 text-sm mb-6 max-w-2xl">
+          الإجراءات في هذه المنطقة حساسة جداً ولا يمكن التراجع عنها. تأكد تماماً قبل تنفيذ أي إجراء هنا.
+        </p>
+        
+        <div className="flex flex-col gap-4">
+          <ResetOrdersButton />
+        </div>
+      </div>
+
     </div>
   );
 }
-

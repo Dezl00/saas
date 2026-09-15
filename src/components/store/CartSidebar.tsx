@@ -330,7 +330,12 @@ export function CartSidebar({
 
         if (targetWhatsappNumber) {
           const waNumber = formatWhatsappNumber(targetWhatsappNumber);
-          let msg = `*طلب جديد من ${store.name}*\n\n`;
+          let msg = `*طلب جديد من ${store.name}*\n`;
+          if (res.orderNumber) {
+            msg += `*رقم الطلب:* #${res.orderNumber}\n\n`;
+          } else {
+            msg += `\n`;
+          }
           msg += `*الاسم:* ${formData.get("customerName")}\n`;
           msg += `*الهاتف:* ${formData.get("customerPhone")}\n`;
           if (deliveryType === "DELIVERY") {

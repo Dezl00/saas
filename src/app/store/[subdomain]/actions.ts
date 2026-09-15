@@ -163,7 +163,7 @@ export async function placeOrderAction(formData: FormData) {
       });
     });
 
-    return { success: true, orderId: order.id };
+    return { success: true, orderId: order.id, orderNumber: order.orderNumber };
   } catch (error) {
     console.error("Place Order Error:", error);
     return { error: "حدث خطأ غير متوقع أثناء معالجة الطلب" };
