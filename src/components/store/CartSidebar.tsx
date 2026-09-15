@@ -17,7 +17,7 @@ type DeliveryGovernorate = {
   uniformFee: number | null;
   cities: DeliveryArea[];
 };
-type StoreData = { id: string; name: string; whatsappNumber: string | null; enableWhatsappOrders: boolean; currency: string; primaryColor?: string | null; theme?: string | null };
+type StoreData = { id: string; name: string; whatsappNumber: string | null; enableWhatsappOrders: boolean; currency: string; primaryColor?: string | null; theme?: string | null; governorateLabel?: string | null; };
 
 // Custom searchable dropdown component
 function SearchableSelect({
@@ -262,7 +262,7 @@ export function CartSidebar({
     if (deliveryType === "DELIVERY") {
       if (hasGovernorates) {
         if (!selectedGovernorate) {
-          toast.error("يرجى اختيار المحافظة");
+          toast.error(`الرجاء اختيار ${store.governorateLabel || 'المحافظة'}`);
           return;
         }
         // If no uniform fee, must select city
@@ -504,14 +504,14 @@ export function CartSidebar({
                         {/* Governorate selector - hidden if only one */}
                         {!isSingleGovernorate && (
                           <div className="space-y-1">
-                            <label className={`text-sm font-bold ${isDarkSolid ? 'text-white' : 'text-surface-950'}`}>اختر المحافظة *</label>
+                            <label className={`text-sm font-bold ${isDarkSolid ? 'text-white' : 'text-surface-950'}`}>اختر {store.governorateLabel || 'المحافظة'} *</label>
                             <select
                               value={selectedGovernorate}
                               onChange={(e) => setSelectedGovernorate(e.target.value)}
                               className={`w-full p-3 border rounded-xl outline-none transition-colors ${isDarkSolid ? 'bg-[#111] border-[#333] text-white focus:border-primary-500' : 'bg-white border-surface-200 focus:border-primary-500 text-surface-900'}`}
                               required
                             >
-                              <option value="">-- اختر المحافظة --</option>
+                              <option value="">-- اختر {store.governorateLabel || 'المحافظة'} --</option>
                               {deliveryGovernorates.map((gov) => (
                                 <option key={gov.id} value={gov.id}>
                                   {gov.name}

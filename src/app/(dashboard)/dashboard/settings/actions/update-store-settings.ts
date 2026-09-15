@@ -105,6 +105,7 @@ export async function updateStoreSettings(formData: FormData) {
         currency,
         mapLatitude: mapLatitude || null,
         mapLongitude: mapLongitude || null,
+        governorateLabel: formData.get("governorateLabel") as string || null,
       },
       select: { subdomain: true, domains: { select: { name: true } } }
     });

@@ -151,6 +151,7 @@ model Store {
   enableCustomCopyright Boolean @default(false)
   customCopyrightName   String?
   customCopyrightUrl    String?
+  governorateLabel      String?
   fontFamily           String  @default("Tajawal")
   theme                String  @default("classic")
 

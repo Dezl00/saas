@@ -189,6 +189,23 @@ export default async function SettingsPage() {
           </div>
 
           <div>
+            <label htmlFor="governorateLabel" className="block text-sm font-bold text-surface-950 mb-2">
+              تسمية حقل المحافظة في صفحة الدفع (اختياري)
+            </label>
+            <input
+              type="text"
+              id="governorateLabel"
+              name="governorateLabel"
+              defaultValue={(store as any).governorateLabel || ""}
+              placeholder="مثال: الفرع، المنطقة، المحافظة"
+              className="w-full px-5 py-3.5 bg-white border border-surface-200 rounded-[24px] text-surface-950 font-medium focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors"
+            />
+            <p className="text-xs text-surface-500 mt-2">
+              تفيدك هذه الخاصية إذا كنت تستخدم مناطق التوصيل لتقسيم الفروع وتريد أن يظهر للعميل كلمة "الفرع" بدلاً من "اختر المحافظة".
+            </p>
+          </div>
+
+          <div>
             <label htmlFor="address" className="block text-sm font-bold text-surface-950 mb-2">
               العنوان التفصيلي
             </label>

@@ -61,6 +61,7 @@ export async function getStoreInfo(subdomain: string) {
       enableCustomCopyright: true,
       customCopyrightName: true,
       customCopyrightUrl: true,
+      governorateLabel: true,
       branches: { 
         where: { isActive: true },
         select: { id: true, name: true, address: true, phone: true, whatsappNumber: true, mapUrl: true }

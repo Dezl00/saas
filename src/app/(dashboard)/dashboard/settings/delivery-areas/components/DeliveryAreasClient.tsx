@@ -95,14 +95,18 @@ export function DeliveryAreasClient({
     });
   };
 
-  const handleAddGov = async (formData: FormData) => {
-    const res = await addGovernorate(formData);
-    if (res?.error) {
-      toast.error(res.error);
-    } else {
-      toast.success(res?.success || "تمت الإضافة بنجاح");
-      setIsAddingGovernorate(false);
-    }
+  const handleAddGov = (formData: FormData) => {
+    const form = document.getElementById("form-add-gov") as HTMLFormElement;
+    if (form) form.reset();
+    
+    startTransition(async () => {
+      const res = await addGovernorate(formData);
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        toast.success(res?.success || "تمت الإضافة بنجاح");
+      }
+    });
   };
 
   const handleUpdateGov = async (id: string, formData: FormData) => {
@@ -163,15 +167,19 @@ export function DeliveryAreasClient({
     });
   };
 
-  const handleAddCity = async (govId: string, formData: FormData) => {
-    formData.append("governorateId", govId);
-    const res = await addCity(formData);
-    if (res?.error) {
-      toast.error(res.error);
-    } else {
-      toast.success(res?.success || "تمت إضافة المدينة بنجاح");
-      setAddingCityToGovId(null);
-    }
+  const handleAddCity = (govId: string, formData: FormData) => {
+    const form = document.getElementById(`form-add-city-${govId}`) as HTMLFormElement;
+    if (form) form.reset();
+
+    startTransition(async () => {
+      formData.append("governorateId", govId);
+      const res = await addCity(formData);
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        toast.success(res?.success || "تمت إضافة المدينة بنجاح");
+      }
+    });
   };
 
   const handleUpdateCity = async (cityId: string, formData: FormData) => {
@@ -215,6 +223,7 @@ export function DeliveryAreasClient({
       {/* Add Governorate Form */}
       {isAddingGovernorate && (
         <form
+          id="form-add-gov"
           action={handleAddGov}
           className="bg-white border-2 border-surface-200 rounded-3xl p-6 flex flex-col gap-4"
         >
@@ -482,6 +491,7 @@ export function DeliveryAreasClient({
                     {/* Add City Inline Form */}
                     {addingCityToGovId === gov.id ? (
                       <form
+                        id={`form-add-city-${gov.id}`}
                         action={(formData) => handleAddCity(gov.id, formData)}
                         className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-white p-4 rounded-3xl border-2 border-primary-200 mt-2"
                       >
