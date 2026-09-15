@@ -148,6 +148,9 @@ model Store {
   hideProductAddButton   Boolean @default(false)
   showFloatingIcons    Boolean @default(true)
   showWatermark        Boolean @default(true)
+  enableCustomCopyright Boolean @default(false)
+  customCopyrightName   String?
+  customCopyrightUrl    String?
   fontFamily           String  @default("Tajawal")
   theme                String  @default("classic")
 

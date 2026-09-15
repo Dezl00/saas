@@ -58,6 +58,9 @@ export async function getStoreInfo(subdomain: string) {
       landingHeroDescription: true,
       landingHeroImage: true,
       landingHeroOverlayOpacity: true,
+      enableCustomCopyright: true,
+      customCopyrightName: true,
+      customCopyrightUrl: true,
       branches: { 
         where: { isActive: true },
         select: { id: true, name: true, address: true, phone: true, whatsappNumber: true, mapUrl: true }
