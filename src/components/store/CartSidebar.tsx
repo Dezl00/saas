@@ -354,6 +354,12 @@ export function CartSidebar({
           items.forEach(item => {
             msg += `- ${item.quantity}x ${item.name} (${formatPrice(item.price, store.currency)})\n`;
           });
+          
+          if (deliveryType === "DELIVERY") {
+            msg += `\n*المجموع الفرعي:* ${formatPrice(total, store.currency)}`;
+            msg += `\n*رسوم التوصيل:* ${formatPrice(deliveryFee, store.currency)}`;
+          }
+          
           msg += `\n*الإجمالي المطلوب:* ${formatPrice(finalTotal, store.currency)}`;
           
           window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`, '_blank');
