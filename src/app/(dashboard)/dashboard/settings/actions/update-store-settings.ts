@@ -112,12 +112,11 @@ export async function updateStoreSettings(formData: FormData) {
 
     revalidatePath("/", "layout");
     if (updatedStore.subdomain) {
-      revalidatePath(`store-${updatedStore.subdomain}`);
+      (revalidateTag as any)(`store-${updatedStore.subdomain}`);
     }
     if (updatedStore.domains) {
       for (const d of updatedStore.domains) {
-// @ts-ignore
-        revalidatePath(`store-${d.name}`);
+        (revalidateTag as any)(`store-${d.name}`);
       }
     }
     return { success: "تم حفظ الإعدادات الأساسية بنجاح" };

@@ -404,6 +404,7 @@ export default async function StoreLayout({
               currency: store.currency,
               primaryColor: store.primaryColor,
               theme: store.theme,
+              governorateLabel: store.governorateLabel,
             }}
             branches={store.branches}
             deliveryAreas={store.deliveryAreas.map(a => ({ id: a.id, name: a.name, fee: Number(a.deliveryFee) }))}

@@ -79,13 +79,17 @@ export function DeliveryAreasClient({
   // --- Governorate Actions ---
 
   const handleToggleGov = (id: string, currentStatus: boolean) => {
+    // Synchronous instant update
+    setGovernorates((prev) =>
+      prev.map((g) => (g.id === id ? { ...g, isActive: !currentStatus } : g))
+    );
+
+    // Background server action
     startTransition(async () => {
-      setGovernorates((prev) =>
-        prev.map((g) => (g.id === id ? { ...g, isActive: !currentStatus } : g))
-      );
       const res = await toggleGovernorate(id);
       if (res?.error) {
         toast.error(res.error);
+        // Rollback on error
         setGovernorates((prev) =>
           prev.map((g) => (g.id === id ? { ...g, isActive: currentStatus } : g))
         );
@@ -133,22 +137,26 @@ export function DeliveryAreasClient({
   // --- City Actions ---
 
   const handleToggleCity = (govId: string, cityId: string, currentStatus: boolean) => {
+    // Synchronous instant update
+    setGovernorates((prev) =>
+      prev.map((g) =>
+        g.id === govId
+          ? {
+              ...g,
+              cities: g.cities.map((c) =>
+                c.id === cityId ? { ...c, isActive: !currentStatus } : c
+              ),
+            }
+          : g
+      )
+    );
+
+    // Background server action
     startTransition(async () => {
-      setGovernorates((prev) =>
-        prev.map((g) =>
-          g.id === govId
-            ? {
-                ...g,
-                cities: g.cities.map((c) =>
-                  c.id === cityId ? { ...c, isActive: !currentStatus } : c
-                ),
-              }
-            : g
-        )
-      );
       const res = await toggleCity(cityId);
       if (res?.error) {
         toast.error(res.error);
+        // Rollback on error
         setGovernorates((prev) =>
           prev.map((g) =>
             g.id === govId
