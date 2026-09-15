@@ -289,9 +289,9 @@ export function CartSidebar({
     const customerAddress = formData.get("customerAddress") as string;
     
     const newErrors: Record<string, string> = {};
-    if (!customerName || customerName.trim() === "") newErrors.customerName = "يرجى إدخال الاسم كامل";
-    if (!customerPhone || customerPhone.replace(/\D/g, "").length !== 11) newErrors.customerPhone = "رقم الهاتف يجب أن يتكون من 11 رقم بالضبط";
-    if (deliveryType === "DELIVERY" && (!customerAddress || customerAddress.trim() === "")) newErrors.customerAddress = "يرجى إدخال العنوان التفصيلي";
+    if (!customerName || customerName.trim() === "") newErrors.customerName = "الاسم بالكامل مطلوب";
+    if (!customerPhone || customerPhone.replace(/\D/g, "").length < 8) newErrors.customerPhone = "رقم الهاتف يجب أن يتكون من 8 أرقام على الأقل";
+    if (deliveryType === "DELIVERY" && (!customerAddress || customerAddress.trim() === "")) newErrors.customerAddress = "العنوان بالتفصيل مطلوب في حالة التوصيل";
     
     if (Object.keys(newErrors).length > 0) {
       setValidationErrors(newErrors);
