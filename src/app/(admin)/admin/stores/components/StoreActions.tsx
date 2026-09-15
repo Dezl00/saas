@@ -15,9 +15,10 @@ interface StoreActionsProps {
   showWatermark: boolean;
   plans: any[];
   currentPlanId: string | null;
+  customCopyright?: { enabled: boolean, name: string, url: string };
 }
 
-export function StoreActions({ storeId, storeName, status, ownerInfo, showWatermark, plans, currentPlanId }: StoreActionsProps) {
+export function StoreActions({ storeId, storeName, status, ownerInfo, showWatermark, plans, currentPlanId, customCopyright }: StoreActionsProps) {
   const [isPending, startTransition] = useTransition();
   const [isWatermarkPending, startWatermarkTransition] = useTransition();
   const [isPlanPending, startPlanTransition] = useTransition();
@@ -37,6 +38,10 @@ export function StoreActions({ storeId, storeName, status, ownerInfo, showWaterm
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [selectedPlanId, setSelectedPlanId] = useState(currentPlanId || "");
+
+  const [enableCopyright, setEnableCopyright] = useState(customCopyright?.enabled || false);
+  const [copyrightName, setCopyrightName] = useState(customCopyright?.name || "");
+  const [copyrightUrl, setCopyrightUrl] = useState(customCopyright?.url || "");
 
   const isActive = optimisticStatus === "ACTIVE";
 
@@ -67,11 +72,15 @@ export function StoreActions({ storeId, storeName, status, ownerInfo, showWaterm
   const handleAssignPlan = () => {
     if (!selectedPlanId) return;
     startPlanTransition(async () => {
-      const res = await assignStorePlan(storeId, selectedPlanId);
+      const res = await assignStorePlan(storeId, selectedPlanId, {
+        enabled: enableCopyright,
+        name: copyrightName,
+        url: copyrightUrl
+      });
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success("تم تغيير الباقة بنجاح");
+        toast.success("تم التحديث بنجاح");
         setShowPlanModal(false);
       }
     });
@@ -118,6 +127,42 @@ export function StoreActions({ storeId, storeName, status, ownerInfo, showWaterm
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
+              </div>
+
+              <div className="pt-4 border-t border-surface-100">
+                <label className="flex items-center gap-3 cursor-pointer mb-3">
+                  <div className="relative inline-flex items-center">
+                    <input type="checkbox" className="sr-only peer" checked={enableCopyright} onChange={(e) => setEnableCopyright(e.target.checked)} />
+                    <div className="w-11 h-6 bg-surface-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-surface-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                  </div>
+                  <span className="text-sm font-bold text-surface-950">تخصيص حقوق الملكية في ذيل المتجر</span>
+                </label>
+
+                {enableCopyright && (
+                  <div className="space-y-3 mt-3">
+                    <div>
+                      <label className="block text-xs font-bold text-surface-600 mb-1">الاسم (مثل: مطور بواسطة...)</label>
+                      <input 
+                        type="text" 
+                        value={copyrightName} 
+                        onChange={(e) => setCopyrightName(e.target.value)} 
+                        placeholder="اسم المطور أو الوكالة"
+                        className="w-full px-3 py-2 text-sm bg-surface-50 border border-surface-200 rounded-[12px] text-surface-950 focus:border-primary-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-surface-600 mb-1">الرابط (اختياري)</label>
+                      <input 
+                        type="url" 
+                        value={copyrightUrl} 
+                        onChange={(e) => setCopyrightUrl(e.target.value)} 
+                        placeholder="https://example.com"
+                        className="w-full px-3 py-2 text-sm bg-surface-50 border border-surface-200 rounded-[12px] text-surface-950 focus:border-primary-500 outline-none text-left"
+                        dir="ltr"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

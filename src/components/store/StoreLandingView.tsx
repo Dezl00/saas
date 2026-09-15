@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SmoothImage as Image } from "./SmoothImage";
 import Link from "next/link";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 

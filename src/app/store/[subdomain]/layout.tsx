@@ -355,7 +355,7 @@ export default async function StoreLayout({
             </div>
             
             <div className={`text-xs mt-10 pt-6 border-t flex items-center justify-center gap-2 ${isDarkSolid ? 'text-surface-500 border-[#222]' : 'text-surface-400 border-surface-100'}`}>
-              مدعوم بواسطة <a href="https://almenu.pro" target="_blank" className={`font-bold ${isDarkSolid ? 'text-white hover:text-surface-300' : 'text-surface-950 hover:text-surface-700'}`}>{platformName}</a> &copy; {new Date().getFullYear()}
+              بواسطة <a href={store.customCopyrightUrl || "https://almenu.pro"} target="_blank" className={`font-bold ${isDarkSolid ? 'text-white hover:text-surface-300' : 'text-surface-950 hover:text-surface-700'}`}>{store.enableCustomCopyright && store.customCopyrightName ? store.customCopyrightName : platformName}</a> &copy; {new Date().getFullYear()}
             </div>
           </div>
         </footer>

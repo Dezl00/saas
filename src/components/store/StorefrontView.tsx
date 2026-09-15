@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { formatPrice } from "@/lib/utils";
 import { useCart } from "./CartProvider";
-import Image from "next/image";
+import { SmoothImage as Image } from "./SmoothImage";
 import { Search, X, Plus, Minus, Check, ShoppingBag, Loader2 } from "lucide-react";
 
 type Size = { id: string; name: string; price: number };

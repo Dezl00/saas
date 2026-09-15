@@ -149,6 +149,7 @@ export default async function AdminStoresPage(props: { searchParams: Promise<{ s
                   showWatermark={store.showWatermark}
                   plans={plans}
                   currentPlanId={store.subscription?.planId || null}
+                  customCopyright={{ enabled: store.enableCustomCopyright, name: store.customCopyrightName || '', url: store.customCopyrightUrl || '' }}
                 />
               </div>
             </div>
