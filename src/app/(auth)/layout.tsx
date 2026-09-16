@@ -3,6 +3,13 @@ import { Store } from "lucide-react";
 import { PageTransitionLoader } from "@/components/ui/PageTransitionLoader";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
+import { cacheTag } from "next/cache";
+
+async function getCachedPlatformSettings() {
+  "use cache";
+  cacheTag("platform-settings");
+  return prisma.platformSetting.findUnique({ where: { id: "1" } });
+}
 
 export default async function AuthLayout({
   children,
@@ -13,7 +20,7 @@ export default async function AuthLayout({
   let platformLogo: string | null = null;
   
   try {
-    const settings = await prisma.platformSetting.findUnique({ where: { id: "1" } });
+    const settings = await getCachedPlatformSettings();
     if (settings?.name) platformName = settings.name;
     if (settings?.logo) platformLogo = settings.logo;
   } catch (e) {

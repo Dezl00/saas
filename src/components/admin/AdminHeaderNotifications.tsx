@@ -25,8 +25,8 @@ export function AdminHeaderNotifications() {
 
   useEffect(() => {
     fetchNotifications();
-    // Poll every 60 seconds
-    const interval = setInterval(fetchNotifications, 60000);
+    // Poll every 5 minutes (reduced from 60s to save database CU-hours)
+    const interval = setInterval(fetchNotifications, 300000);
     return () => clearInterval(interval);
   }, []);
 

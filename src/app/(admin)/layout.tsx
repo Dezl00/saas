@@ -11,8 +11,15 @@ import { PageTransitionLoader } from "@/components/ui/PageTransitionLoader";
 import { connection } from "next/server";
 
 import { prisma } from "@/lib/prisma";
+import { cacheTag } from "next/cache";
 
 import { AdminNav, AdminMobileNav } from "@/components/admin/AdminNav";
+
+async function getCachedAdminPlatformSettings() {
+  "use cache";
+  cacheTag("platform-settings");
+  return prisma.platformSetting.findFirst();
+}
 
 export default async function AdminLayout({
   children,
@@ -26,7 +33,7 @@ export default async function AdminLayout({
     redirect("/login");
   }
 
-  const platformSetting = await prisma.platformSetting.findFirst() || {
+  const platformSetting = await getCachedAdminPlatformSettings() || {
     dashboardTheme: "blue",
     dashboardFont: "cairo",
     dashboardCustomColor: null,

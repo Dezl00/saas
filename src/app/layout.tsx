@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 import { prisma } from "@/lib/prisma";
+import { cacheTag } from "next/cache";
 
 export async function generateMetadata(): Promise<Metadata> {
+  "use cache";
+  cacheTag("platform-settings");
   let platformName = "منصتك";
   let description = "منصة SaaS متكاملة لإنشاء متاجر إلكترونية للمطاعم والماركت والصيدليات. أنشئ متجرك واستقبل الطلبات برابط خاص بك.";
   let icon = "/favicon.ico";
