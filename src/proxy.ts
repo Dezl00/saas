@@ -4,6 +4,10 @@ import { auth } from "@/lib/auth";
 export default auth((req) => {
   const hostname = req.headers.get("host") || "";
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "almenu.pro";
+  const userAgent = req.headers.get("user-agent") || "";
+
+  // Bot/crawler detection
+  const isBot = /bot|crawler|spider|slurp|googlebot|bingbot|yandex|baidu|duckduckbot|facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|applebot|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ia_archiver|archive\.org/i.test(userAgent);
 
   // Extract subdomain
   let subdomain = hostname
@@ -16,6 +20,11 @@ export default auth((req) => {
   }
 
   const pathname = req.nextUrl.pathname;
+
+  // Block bots from API routes to prevent unnecessary DB wake-ups
+  if (isBot && pathname.startsWith("/api")) {
+    return new NextResponse("Not Found", { status: 404 });
+  }
 
   // Skip static files and API routes
   if (
