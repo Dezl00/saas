@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
 import '../../core/offline/sync_engine.dart';
@@ -127,9 +128,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await refreshBootstrap();
       state = state.copyWith(loading: false, isAuthenticated: true);
       return true;
-    } catch (e: any) {
-      final msg = e?.response?.data?['error'] ?? 'فشل تسجيل الدخول';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final msg = data is Map ? (data['error'] ?? 'فشل تسجيل الدخول') : 'فشل تسجيل الدخول';
       state = state.copyWith(loading: false, error: msg.toString());
+      return false;
+    } catch (_) {
+      state = state.copyWith(loading: false, error: 'فشل تسجيل الدخول');
       return false;
     }
   }
@@ -148,9 +153,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await refreshBootstrap();
       state = state.copyWith(loading: false, isAuthenticated: true);
       return true;
-    } catch (e: any) {
-      final msg = e?.response?.data?['error'] ?? 'فشل تسجيل الدخول';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final msg = data is Map ? (data['error'] ?? 'فشل تسجيل الدخول') : 'فشل تسجيل الدخول';
       state = state.copyWith(loading: false, error: msg.toString());
+      return false;
+    } catch (_) {
+      state = state.copyWith(loading: false, error: 'فشل تسجيل الدخول');
       return false;
     }
   }
@@ -169,9 +178,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await refreshBootstrap();
       state = state.copyWith(loading: false, isAuthenticated: true);
       return true;
-    } catch (e: any) {
-      final msg = e?.response?.data?['error'] ?? 'فشل إنشاء الحساب';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final msg = data is Map ? (data['error'] ?? 'فشل إنشاء الحساب') : 'فشل إنشاء الحساب';
       state = state.copyWith(loading: false, error: msg.toString());
+      return false;
+    } catch (_) {
+      state = state.copyWith(loading: false, error: 'فشل إنشاء الحساب');
       return false;
     }
   }
