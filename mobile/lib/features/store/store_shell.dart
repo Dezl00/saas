@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import '../auth/auth_provider.dart';
@@ -141,7 +140,7 @@ class _StoreShellState extends ConsumerState<StoreShell> {
             ),
           if (isImpersonating)
             IconButton(
-              icon: const Icon(LucideIcons.arrowRight),
+              icon: const Icon(Icons.arrow_forward_rounded),
               tooltip: 'العودة للأدمن',
               onPressed: () => ref.read(authProvider.notifier).impersonateStore(null),
             ),
@@ -167,10 +166,10 @@ class _StoreShellState extends ConsumerState<StoreShell> {
           currentIndex: _tab,
           onTap: (i) => setState(() => _tab = i),
           items: const [
-            BottomNavigationBarItem(icon: Icon(LucideIcons.house), label: 'الرئيسية'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.shoppingBag), label: 'الطلبات'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.utensilsCrossed), label: 'المنتجات'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.settings), label: 'المزيد'),
+            BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'الرئيسية'),
+            BottomNavigationBarItem(icon: Icon(Icons.shopping_bag_outlined), label: 'الطلبات'),
+            BottomNavigationBarItem(icon: Icon(Icons.restaurant_menu_outlined), label: 'المنتجات'),
+            BottomNavigationBarItem(icon: Icon(Icons.settings_outlined), label: 'المزيد'),
           ],
         ),
       ),
@@ -190,10 +189,10 @@ class _StoreShellState extends ConsumerState<StoreShell> {
           mainAxisSpacing: 12,
           childAspectRatio: 1.45,
           children: [
-            _statCard('إجمالي الطلبات', '${stats?['ordersCount'] ?? 0}', LucideIcons.shoppingBag),
-            _statCard('المبيعات', '${stats?['totalRevenue'] ?? 0}', LucideIcons.dollarSign),
-            _statCard('الأقسام', '${stats?['categoriesCount'] ?? 0}', LucideIcons.folderTree),
-            _statCard('الأصناف', '${stats?['menuItemsCount'] ?? 0}', LucideIcons.utensilsCrossed),
+            _statCard('إجمالي الطلبات', '${stats?['ordersCount'] ?? 0}', Icons.shopping_bag_outlined),
+            _statCard('المبيعات', '${stats?['totalRevenue'] ?? 0}', Icons.attach_money_rounded),
+            _statCard('الأقسام', '${stats?['categoriesCount'] ?? 0}', Icons.folder_outlined),
+            _statCard('الأصناف', '${stats?['menuItemsCount'] ?? 0}', Icons.restaurant_menu_outlined),
           ],
         ),
       ],
@@ -308,7 +307,7 @@ class _StoreShellState extends ConsumerState<StoreShell> {
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.logOut, color: AppPalette.error600, size: 18),
+              Icon(Icons.logout_rounded, color: AppPalette.error600, size: 18),
               SizedBox(width: 8),
               Text('تسجيل الخروج', style: TextStyle(color: AppPalette.error600, fontWeight: FontWeight.w600)),
             ],

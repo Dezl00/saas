@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import '../auth/auth_provider.dart';
@@ -87,10 +86,10 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           currentIndex: _tab,
           onTap: (i) => setState(() => _tab = i),
           items: const [
-            BottomNavigationBarItem(icon: Icon(LucideIcons.layoutDashboard), label: 'الرئيسية'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.store), label: 'المتاجر'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.receipt), label: 'المدفوعات'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.settings), label: 'المنصة'),
+            BottomNavigationBarItem(icon: Icon(Icons.dashboard_outlined), label: 'الرئيسية'),
+            BottomNavigationBarItem(icon: Icon(Icons.store_outlined), label: 'المتاجر'),
+            BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'المدفوعات'),
+            BottomNavigationBarItem(icon: Icon(Icons.settings_outlined), label: 'المنصة'),
           ],
         ),
       ),
