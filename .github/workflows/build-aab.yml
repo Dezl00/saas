@@ -77,82 +77,31 @@ jobs:
             printf "ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_KEY_PASSWORD=%s\n" "$K_PASS" "$K_ALIAS" "$K_KEYPASS" > ../keystore-backup/SECRETS_INFO.txt
           fi
 
-          cat <<EOF > android/key.properties
-          storePassword=$K_PASS
-          keyPassword=$K_KEYPASS
-          keyAlias=$K_ALIAS
-          storeFile=upload-keystore.jks
-          EOF
+          printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n" "$K_PASS" "$K_KEYPASS" "$K_ALIAS" > android/key.properties
 
-          python3 - <<'PY'
+          python3 -c '
           import os
-
-          kts_path = "android/app/build.gradle.kts"
-          groovy_path = "android/app/build.gradle"
-
-          if os.path.exists(kts_path):
-              with open(kts_path, "r", encoding="utf-8") as f:
-                  content = f.read()
-              header = (
-                  'import java.util.Properties\n'
-                  'import java.io.FileInputStream\n\n'
-                  'val keystoreProperties = Properties()\n'
-                  'val keystorePropertiesFile = rootProject.file("key.properties")\n'
-                  'if (keystorePropertiesFile.exists()) {\n'
-                  '    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n'
-                  '}\n\n'
-              )
-              if "keystoreProperties" not in content:
-                  content = header + content
-              signing_block = (
-                  '    signingConfigs {\n'
-                  '        create("release") {\n'
-                  '            keyAlias = keystoreProperties.getProperty("keyAlias")\n'
-                  '            keyPassword = keystoreProperties.getProperty("keyPassword")\n'
-                  '            storeFile = file(keystoreProperties.getProperty("storeFile"))\n'
-                  '            storePassword = keystoreProperties.getProperty("storePassword")\n'
-                  '        }\n'
-                  '    }\n'
-                  '    buildTypes {'
-              )
-              content = content.replace("    buildTypes {", signing_block, 1)
-              content = content.replace(
-                  'signingConfig = signingConfigs.getByName("debug")',
-                  'signingConfig = signingConfigs.getByName("release")',
-              )
-              with open(kts_path, "w", encoding="utf-8") as f:
-                  f.write(content)
-          elif os.path.exists(groovy_path):
-              with open(groovy_path, "r", encoding="utf-8") as f:
-                  content = f.read()
-              header = (
-                  'def keystoreProperties = new Properties()\n'
-                  'def keystorePropertiesFile = rootProject.file("key.properties")\n'
-                  'if (keystorePropertiesFile.exists()) {\n'
-                  '    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n'
-                  '}\n\n'
-              )
-              if "keystoreProperties" not in content:
-                  content = header + content
-              signing_block = (
-                  '    signingConfigs {\n'
-                  '        release {\n'
-                  '            keyAlias keystoreProperties["keyAlias"]\n'
-                  '            keyPassword keystoreProperties["keyPassword"]\n'
-                  '            storeFile file(keystoreProperties["storeFile"])\n'
-                  '            storePassword keystoreProperties["storePassword"]\n'
-                  '        }\n'
-                  '    }\n'
-                  '    buildTypes {'
-              )
-              content = content.replace("    buildTypes {", signing_block, 1)
-              content = content.replace(
-                  "signingConfig signingConfigs.debug",
-                  "signingConfig signingConfigs.release",
-              )
-              with open(groovy_path, "w", encoding="utf-8") as f:
-                  f.write(content)
-          PY
+          kts = "android/app/build.gradle.kts"
+          grv = "android/app/build.gradle"
+          if os.path.exists(kts):
+              s = open(kts, "r", encoding="utf-8").read()
+              hdr = "import java.util.Properties\nimport java.io.FileInputStream\nval keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file(\"key.properties\")\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(FileInputStream(keystorePropertiesFile)) }\n\n"
+              if "keystoreProperties" not in s:
+                  s = hdr + s
+              sig = "    signingConfigs {\n        create(\"release\") {\n            keyAlias = keystoreProperties.getProperty(\"keyAlias\")\n            keyPassword = keystoreProperties.getProperty(\"keyPassword\")\n            storeFile = file(keystoreProperties.getProperty(\"storeFile\"))\n            storePassword = keystoreProperties.getProperty(\"storePassword\")\n        }\n    }\n    buildTypes {"
+              s = s.replace("    buildTypes {", sig, 1)
+              s = s.replace("signingConfig = signingConfigs.getByName(\"debug\")", "signingConfig = signingConfigs.getByName(\"release\")")
+              open(kts, "w", encoding="utf-8").write(s)
+          elif os.path.exists(grv):
+              s = open(grv, "r", encoding="utf-8").read()
+              hdr = "def keystoreProperties = new Properties()\ndef keystorePropertiesFile = rootProject.file(\"key.properties\")\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }\n\n"
+              if "keystoreProperties" not in s:
+                  s = hdr + s
+              sig = "    signingConfigs {\n        release {\n            keyAlias keystoreProperties[\"keyAlias\"]\n            keyPassword keystoreProperties[\"keyPassword\"]\n            storeFile file(keystoreProperties[\"storeFile\"])\n            storePassword keystoreProperties[\"storePassword\"]\n        }\n    }\n    buildTypes {"
+              s = s.replace("    buildTypes {", sig, 1)
+              s = s.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+              open(grv, "w", encoding="utf-8").write(s)
+          '
 
       - name: Install dependencies
         run: flutter pub get
@@ -173,8 +122,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload Keystore Backup (first run only)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
+      - name: Upload Keystore Backup (if generated)
         uses: actions/upload-artifact@v4
         with:
           name: almenu-upload-keystore-SAVE-THIS
