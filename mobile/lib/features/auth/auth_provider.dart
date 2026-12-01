@@ -116,6 +116,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  String _extractDioError(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map && data['error'] != null) {
+      return data['error'].toString();
+    }
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.sendTimeout) {
+      return 'انتهت مهلة الاتصال بالسيرفر، حاول مرة أخرى';
+    }
+    if (e.type == DioExceptionType.connectionError) {
+      return 'تعذر الاتصال بالسيرفر، تحقق من اتصال الإنترنت';
+    }
+    return fallback;
+  }
+
   Future<bool> loginOwnerOrAdmin(String email, String password) async {
     state = state.copyWith(loading: true, error: null);
     try {
@@ -129,12 +145,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(loading: false, isAuthenticated: true);
       return true;
     } on DioException catch (e) {
-      final data = e.response?.data;
-      final msg = data is Map ? (data['error'] ?? 'فشل تسجيل الدخول') : 'فشل تسجيل الدخول';
-      state = state.copyWith(loading: false, error: msg.toString());
+      state = state.copyWith(loading: false, error: _extractDioError(e, 'فشل تسجيل الدخول'));
       return false;
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'فشل تسجيل الدخول');
+      state = state.copyWith(loading: false, error: 'حدث خطأ غير متوقع أثناء تسجيل الدخول');
       return false;
     }
   }
@@ -154,12 +168,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(loading: false, isAuthenticated: true);
       return true;
     } on DioException catch (e) {
-      final data = e.response?.data;
-      final msg = data is Map ? (data['error'] ?? 'فشل تسجيل الدخول') : 'فشل تسجيل الدخول';
-      state = state.copyWith(loading: false, error: msg.toString());
+      state = state.copyWith(loading: false, error: _extractDioError(e, 'فشل تسجيل الدخول'));
       return false;
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'فشل تسجيل الدخول');
+      state = state.copyWith(loading: false, error: 'حدث خطأ غير متوقع أثناء تسجيل الدخول');
       return false;
     }
   }
@@ -179,12 +191,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(loading: false, isAuthenticated: true);
       return true;
     } on DioException catch (e) {
-      final data = e.response?.data;
-      final msg = data is Map ? (data['error'] ?? 'فشل إنشاء الحساب') : 'فشل إنشاء الحساب';
-      state = state.copyWith(loading: false, error: msg.toString());
+      state = state.copyWith(loading: false, error: _extractDioError(e, 'فشل إنشاء الحساب'));
       return false;
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'فشل إنشاء الحساب');
+      state = state.copyWith(loading: false, error: 'حدث خطأ غير متوقع أثناء إنشاء الحساب');
       return false;
     }
   }

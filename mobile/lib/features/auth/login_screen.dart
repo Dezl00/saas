@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/navigation/slide_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import 'auth_provider.dart';
@@ -12,41 +13,31 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  int _mode = 0; // 0 = Owner/Admin, 1 = Staff, 2 = Register
-  final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
+  bool _isStaff = false;
+  final _emailOrUserCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  final _usernameCtrl = TextEditingController();
   final _subdomainCtrl = TextEditingController();
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _emailCtrl.dispose();
-    _phoneCtrl.dispose();
+    _emailOrUserCtrl.dispose();
     _passwordCtrl.dispose();
-    _usernameCtrl.dispose();
     _subdomainCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final notifier = ref.read(authProvider.notifier);
-    if (_mode == 0) {
-      await notifier.loginOwnerOrAdmin(_emailCtrl.text.trim(), _passwordCtrl.text);
-    } else if (_mode == 1) {
+    if (_isStaff) {
       await notifier.loginStaff(
-        _usernameCtrl.text.trim(),
+        _emailOrUserCtrl.text.trim(),
         _passwordCtrl.text,
         _subdomainCtrl.text.trim(),
       );
     } else {
-      await notifier.register(
-        _nameCtrl.text.trim(),
-        _emailCtrl.text.trim(),
+      await notifier.loginOwnerOrAdmin(
+        _emailOrUserCtrl.text.trim(),
         _passwordCtrl.text,
-        _phoneCtrl.text.trim(),
       );
     }
   }
@@ -63,88 +54,211 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 24),
+              const SizedBox(height: 36),
               Text(
-                _mode == 2 ? 'إنشاء متجر جديد' : 'تسجيل الدخول',
+                'تسجيل الدخول',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 6),
               const Text(
-                'إدارة متجرك والطلبات بسرعة وسلاسة من هاتفك',
+                'أهلاً بك! سجّل دخولك لإدارة متجرك وطلباتك',
                 style: TextStyle(color: AppPalette.surface500, fontSize: 14),
               ),
-              const SizedBox(height: 24),
-
-              // Flat Segmented Switch
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppPalette.surface100,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  children: [
-                    _buildSegment('تاجر / أدمن', 0),
-                    _buildSegment('موظف', 1),
-                    _buildSegment('حساب جديد', 2),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
 
               if (state.error != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppPalette.error50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppPalette.error600.withValues(alpha: 0.3)),
-                  ),
-                  child: Text(
-                    state.error!,
-                    style: const TextStyle(color: AppPalette.error600, fontSize: 13),
-                  ),
-                ),
+                _ErrorBanner(message: state.error!),
                 const SizedBox(height: 16),
               ],
 
-              if (_mode == 2) ...[
-                TextField(
-                  controller: _nameCtrl,
-                  decoration: const InputDecoration(labelText: 'الاسم الكامل'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'رقم الهاتف'),
-                ),
-                const SizedBox(height: 12),
-              ],
-
-              if (_mode == 1) ...[
+              if (_isStaff) ...[
                 TextField(
                   controller: _subdomainCtrl,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'رابط المتجر (Subdomain)'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _usernameCtrl,
-                  decoration: const InputDecoration(labelText: 'اسم المستخدم للموظف'),
-                ),
-                const SizedBox(height: 12),
-              ] else ...[
-                TextField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
                 ),
                 const SizedBox(height: 12),
               ],
 
               TextField(
+                controller: _emailOrUserCtrl,
+                keyboardType: _isStaff ? TextInputType.text : TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: _isStaff ? 'اسم المستخدم للموظف' : 'البريد الإلكتروني',
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              TextField(
                 controller: _passwordCtrl,
                 obscureText: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => state.loading ? null : _submit(),
+                decoration: const InputDecoration(labelText: 'كلمة المرور'),
+              ),
+              const SizedBox(height: 10),
+
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: GestureDetector(
+                  onTap: () => setState(() => _isStaff = !_isStaff),
+                  child: Text(
+                    _isStaff ? 'تسجيل الدخول كمالك أو أدمن' : 'دخول كموظف متجر؟',
+                    style: TextStyle(
+                      color: Theme.of(context).primaryColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              FlatPressButton(
+                onTap: state.loading ? null : _submit,
+                child: Center(
+                  child: state.loading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text(
+                          'دخول',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'ليس لديك حساب؟ ',
+                    style: TextStyle(color: AppPalette.surface500, fontSize: 14),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        FlatSlidePageRoute(page: const RegisterScreen()),
+                      );
+                    },
+                    child: Text(
+                      'إنشاء حساب',
+                      style: TextStyle(
+                        color: Theme.of(context).primaryColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class RegisterScreen extends ConsumerStatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final ok = await ref.read(authProvider.notifier).register(
+          _nameCtrl.text.trim(),
+          _emailCtrl.text.trim(),
+          _passwordCtrl.text,
+          _phoneCtrl.text.trim(),
+        );
+    if (ok && mounted) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(authProvider);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(title: const Text('')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'إنشاء حساب جديد',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'أنشئ متجرك الإلكتروني الآن وابدأ في استقبال الطلبات',
+                style: TextStyle(color: AppPalette.surface500, fontSize: 14),
+              ),
+              const SizedBox(height: 24),
+
+              if (state.error != null) ...[
+                _ErrorBanner(message: state.error!),
+                const SizedBox(height: 16),
+              ],
+
+              TextField(
+                controller: _nameCtrl,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+              ),
+              const SizedBox(height: 12),
+
+              TextField(
+                controller: _phoneCtrl,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+              ),
+              const SizedBox(height: 12),
+
+              TextField(
+                controller: _emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
+              ),
+              const SizedBox(height: 12),
+
+              TextField(
+                controller: _passwordCtrl,
+                obscureText: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => state.loading ? null : _submit(),
                 decoration: const InputDecoration(labelText: 'كلمة المرور'),
               ),
               const SizedBox(height: 24),
@@ -158,9 +272,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           height: 20,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : Text(
-                          _mode == 2 ? 'إنشاء الحساب' : 'دخول',
-                          style: const TextStyle(
+                      : const Text(
+                          'إنشاء الحساب',
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -168,36 +282,52 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                 ),
               ),
+              const SizedBox(height: 24),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'لديك حساب بالفعل؟ ',
+                    style: TextStyle(color: AppPalette.surface500, fontSize: 14),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Text(
+                      'تسجيل الدخول',
+                      style: TextStyle(
+                        color: Theme.of(context).primaryColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildSegment(String label, int index) {
-    final active = _mode == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _mode = index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            border: active ? Border.all(color: AppPalette.surface200) : null,
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active ? AppPalette.surface950 : AppPalette.surface500,
-            ),
-          ),
-        ),
+class _ErrorBanner extends StatelessWidget {
+  final String message;
+  const _ErrorBanner({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppPalette.error50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppPalette.error600.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        message,
+        style: const TextStyle(color: AppPalette.error600, fontSize: 13),
       ),
     );
   }

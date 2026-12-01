@@ -42,6 +42,18 @@ jobs:
           if [ ! -d "android" ]; then
             flutter create --platforms=android --project-name=almenu_mobile --org=pro.almenu .
           fi
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, "r", encoding="utf-8").read()
+          perms = ""
+          if "android.permission.INTERNET" not in s:
+              perms += "    <uses-permission android:name=\"android.permission.INTERNET\"/>\n"
+          if "android.permission.ACCESS_NETWORK_STATE" not in s:
+              perms += "    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>\n"
+          if perms:
+              s = s.replace("<application", perms + "    <application", 1)
+              open(p, "w", encoding="utf-8").write(s)
+          '
 
       - name: Configure release keystore and signing
         env:
