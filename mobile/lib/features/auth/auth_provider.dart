@@ -1,0 +1,197 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/network/api_client.dart';
+import '../../core/offline/sync_engine.dart';
+import '../../core/theme/app_theme.dart';
+
+final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+final syncEngineProvider = Provider<OfflineSyncEngine>(
+  (ref) => OfflineSyncEngine(ref.watch(apiClientProvider)),
+);
+
+class AuthState {
+  final bool initialized;
+  final bool isAuthenticated;
+  final bool loading;
+  final String? error;
+  final String? role;
+  final String? storeId;
+  final String? impersonatingStoreId;
+  final AppPalette palette;
+  final Map<String, dynamic>? bootstrap;
+
+  const AuthState({
+    this.initialized = false,
+    this.isAuthenticated = false,
+    this.loading = false,
+    this.error,
+    this.role,
+    this.storeId,
+    this.impersonatingStoreId,
+    this.palette = const AppPalette(),
+    this.bootstrap,
+  });
+
+  AuthState copyWith({
+    bool? initialized,
+    bool? isAuthenticated,
+    bool? loading,
+    String? error,
+    String? role,
+    String? storeId,
+    String? impersonatingStoreId,
+    AppPalette? palette,
+    Map<String, dynamic>? bootstrap,
+  }) {
+    return AuthState(
+      initialized: initialized ?? this.initialized,
+      isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+      loading: loading ?? this.loading,
+      error: error,
+      role: role ?? this.role,
+      storeId: storeId ?? this.storeId,
+      impersonatingStoreId: impersonatingStoreId ?? this.impersonatingStoreId,
+      palette: palette ?? this.palette,
+      bootstrap: bootstrap ?? this.bootstrap,
+    );
+  }
+}
+
+class AuthNotifier extends StateNotifier<AuthState> {
+  final ApiClient api;
+  final OfflineSyncEngine sync;
+
+  AuthNotifier(this.api, this.sync) : super(const AuthState()) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    final token = await api.getAccessToken();
+    final cachedBootstrap = await sync.readCache<Map<String, dynamic>>('bootstrap');
+
+    if (token != null && cachedBootstrap != null) {
+      final user = cachedBootstrap['user'] as Map<String, dynamic>?;
+      final theme = cachedBootstrap['theme'] as Map<String, dynamic>?;
+      state = state.copyWith(
+        initialized: true,
+        isAuthenticated: true,
+        role: user?['role'] as String?,
+        storeId: user?['storeId'] as String?,
+        impersonatingStoreId: user?['impersonatingStoreId'] as String?,
+        palette: AppPalette.fromJson(theme),
+        bootstrap: cachedBootstrap,
+      );
+      // Silent background refresh
+      refreshBootstrap();
+      sync.flushQueue();
+      return;
+    }
+
+    if (token != null) {
+      await refreshBootstrap();
+    }
+    state = state.copyWith(initialized: true);
+  }
+
+  Future<void> refreshBootstrap() async {
+    try {
+      final res = await api.dio.get('/bootstrap');
+      if (res.statusCode == 200 && res.data['ok'] == true) {
+        final data = Map<String, dynamic>.from(res.data['data']);
+        await sync.writeCache('bootstrap', data);
+        final user = data['user'] as Map<String, dynamic>?;
+        final theme = data['theme'] as Map<String, dynamic>?;
+        state = state.copyWith(
+          initialized: true,
+          isAuthenticated: true,
+          role: user?['role'] as String?,
+          storeId: user?['storeId'] as String?,
+          impersonatingStoreId: user?['impersonatingStoreId'] as String?,
+          palette: AppPalette.fromJson(theme),
+          bootstrap: data,
+        );
+      }
+    } catch (_) {
+      // Offline fallback: keep cached state
+    }
+  }
+
+  Future<bool> loginOwnerOrAdmin(String email, String password) async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      final res = await api.dio.post('/auth/login', data: {
+        'email': email,
+        'password': password,
+      });
+      final data = res.data['data'];
+      await api.saveTokens(data['accessToken'], data['refreshToken']);
+      await refreshBootstrap();
+      state = state.copyWith(loading: false, isAuthenticated: true);
+      return true;
+    } catch (e: any) {
+      final msg = e?.response?.data?['error'] ?? 'فشل تسجيل الدخول';
+      state = state.copyWith(loading: false, error: msg.toString());
+      return false;
+    }
+  }
+
+  Future<bool> loginStaff(String username, String password, String subdomain) async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      final res = await api.dio.post('/auth/login', data: {
+        'loginType': 'staff',
+        'username': username,
+        'password': password,
+        'storeSubdomain': subdomain,
+      });
+      final data = res.data['data'];
+      await api.saveTokens(data['accessToken'], data['refreshToken']);
+      await refreshBootstrap();
+      state = state.copyWith(loading: false, isAuthenticated: true);
+      return true;
+    } catch (e: any) {
+      final msg = e?.response?.data?['error'] ?? 'فشل تسجيل الدخول';
+      state = state.copyWith(loading: false, error: msg.toString());
+      return false;
+    }
+  }
+
+  Future<bool> register(String name, String email, String password, String phone) async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      final res = await api.dio.post('/auth/register', data: {
+        'name': name,
+        'email': email,
+        'password': password,
+        'phone': phone,
+      });
+      final data = res.data['data'];
+      await api.saveTokens(data['accessToken'], data['refreshToken']);
+      await refreshBootstrap();
+      state = state.copyWith(loading: false, isAuthenticated: true);
+      return true;
+    } catch (e: any) {
+      final msg = e?.response?.data?['error'] ?? 'فشل إنشاء الحساب';
+      state = state.copyWith(loading: false, error: msg.toString());
+      return false;
+    }
+  }
+
+  Future<void> impersonateStore(String? storeId) async {
+    try {
+      final res = await api.dio.post('/admin/stores', data: {'storeId': storeId});
+      final data = res.data['data'];
+      await api.saveTokens(data['accessToken'], data['refreshToken']);
+      await refreshBootstrap();
+    } catch (_) {}
+  }
+
+  Future<void> logout() async {
+    await api.clearTokens();
+    await sync.clearAll();
+    state = const AuthState(initialized: true, isAuthenticated: false);
+  }
+}
+
+final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
+  return AuthNotifier(ref.watch(apiClientProvider), ref.watch(syncEngineProvider));
+});
