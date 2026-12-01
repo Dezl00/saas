@@ -6,6 +6,16 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  outputFileTracingExcludes: {
+    "*": [
+      "./mobile/**/*",
+      "./play-store-assets/**/*",
+      "./keystore-backup*/**/*",
+      "./scripts/**/*",
+      "./.github/**/*",
+      "./test.jpg",
+    ],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',
