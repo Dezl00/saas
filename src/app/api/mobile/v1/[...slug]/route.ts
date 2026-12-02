@@ -73,9 +73,8 @@ async function dispatch(
 
   // Dynamic route: store/orders/:orderId
   if (slug.length === 3 && slug[0] === "store" && slug[1] === "orders") {
-    const handler = storeOrderDetail[method];
-    if (!handler) return mobileError("Method not allowed", 405);
-    return handler(request, { params: Promise.resolve({ orderId: slug[2] }) });
+    if (method !== "GET" && method !== "PATCH") return mobileError("Method not allowed", 405);
+    return storeOrderDetail[method](request, { params: Promise.resolve({ orderId: slug[2] }) });
   }
 
   const mod = ROUTE_MAP[path];

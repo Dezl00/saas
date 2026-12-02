@@ -71,15 +71,17 @@ export async function PATCH(request: Request) {
     return mobileError("تمت معالجة هذا الطلب مسبقاً", 409);
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.paymentRequest.update({
-      where: { id },
+  const processed = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.paymentRequest.updateMany({
+      where: { id, status: "PENDING" },
       data: {
         status,
         reviewedBy: authResult.user.id,
         reviewedAt: new Date(),
       },
     });
+
+    if (claimed.count === 0) return false;
 
     if (status === "APPROVED") {
       const startDate = new Date();
@@ -137,7 +139,9 @@ export async function PATCH(request: Request) {
         },
       });
     }
+    return true;
   });
 
+  if (!processed) return mobileError("تمت معالجة هذا الطلب مسبقاً", 409);
   return mobileOk({ id, status });
 }

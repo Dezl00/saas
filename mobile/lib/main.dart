@@ -50,6 +50,6 @@ class AlmenuApp extends ConsumerWidget {
       return const AdminShell();
     }
 
-    return const StoreShell();
+    return StoreShell(key: ValueKey(state.storeId));
   }
 }

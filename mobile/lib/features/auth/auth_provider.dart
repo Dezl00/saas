@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
@@ -67,12 +68,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> _init() async {
     final token = await api.getAccessToken();
-    final cachedBootstrap = await sync.readCache<Map<String, dynamic>>('bootstrap');
+    final cachedBootstrap =
+        await sync.readCache<Map<String, dynamic>>('bootstrap');
 
     if (token != null && cachedBootstrap != null) {
       final user = cachedBootstrap['user'] as Map<String, dynamic>?;
       final theme = cachedBootstrap['theme'] as Map<String, dynamic>?;
-      state = state.copyWith(
+      state = AuthState(
         initialized: true,
         isAuthenticated: true,
         role: user?['role'] as String?,
@@ -83,7 +85,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       // Silent background refresh
       refreshBootstrap();
-      sync.flushQueue();
+
       return;
     }
 
@@ -93,7 +95,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(initialized: true);
   }
 
-  Future<void> refreshBootstrap() async {
+  Future<bool> refreshBootstrap() async {
     try {
       final res = await api.dio.get('/bootstrap');
       if (res.statusCode == 200 && res.data['ok'] == true) {
@@ -101,7 +103,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         await sync.writeCache('bootstrap', data);
         final user = data['user'] as Map<String, dynamic>?;
         final theme = data['theme'] as Map<String, dynamic>?;
-        state = state.copyWith(
+        state = AuthState(
           initialized: true,
           isAuthenticated: true,
           role: user?['role'] as String?,
@@ -110,10 +112,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
           palette: AppPalette.fromJson(theme),
           bootstrap: data,
         );
+        return true;
       }
-    } catch (_) {
-      // Offline fallback: keep cached state
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) await logout();
     }
+    return false;
   }
 
   String _extractDioError(DioException e, String fallback) {
@@ -141,19 +145,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
       });
       final data = res.data['data'];
       await api.saveTokens(data['accessToken'], data['refreshToken']);
-      await refreshBootstrap();
-      state = state.copyWith(loading: false, isAuthenticated: true);
-      return true;
+      if (await refreshBootstrap()) return true;
+      state = state.copyWith(
+          loading: false, error: 'تعذر تحميل الحساب. حاول مجدداً');
+      return false;
     } on DioException catch (e) {
-      state = state.copyWith(loading: false, error: _extractDioError(e, 'فشل تسجيل الدخول'));
+      state = state.copyWith(
+          loading: false, error: _extractDioError(e, 'فشل تسجيل الدخول'));
       return false;
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'حدث خطأ غير متوقع أثناء تسجيل الدخول');
+      state = state.copyWith(
+          loading: false, error: 'حدث خطأ غير متوقع أثناء تسجيل الدخول');
       return false;
     }
   }
 
-  Future<bool> loginStaff(String username, String password, String subdomain) async {
+  Future<bool> loginStaff(
+      String username, String password, String subdomain) async {
     state = state.copyWith(loading: true, error: null);
     try {
       final res = await api.dio.post('/auth/login', data: {
@@ -164,19 +172,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
       });
       final data = res.data['data'];
       await api.saveTokens(data['accessToken'], data['refreshToken']);
-      await refreshBootstrap();
-      state = state.copyWith(loading: false, isAuthenticated: true);
-      return true;
+      if (await refreshBootstrap()) return true;
+      state = state.copyWith(
+          loading: false, error: 'تعذر تحميل الحساب. حاول مجدداً');
+      return false;
     } on DioException catch (e) {
-      state = state.copyWith(loading: false, error: _extractDioError(e, 'فشل تسجيل الدخول'));
+      state = state.copyWith(
+          loading: false, error: _extractDioError(e, 'فشل تسجيل الدخول'));
       return false;
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'حدث خطأ غير متوقع أثناء تسجيل الدخول');
+      state = state.copyWith(
+          loading: false, error: 'حدث خطأ غير متوقع أثناء تسجيل الدخول');
       return false;
     }
   }
 
-  Future<bool> register(String name, String email, String password, String phone) async {
+  Future<bool> register(
+      String name, String email, String password, String phone) async {
     state = state.copyWith(loading: true, error: null);
     try {
       final res = await api.dio.post('/auth/register', data: {
@@ -187,25 +199,40 @@ class AuthNotifier extends StateNotifier<AuthState> {
       });
       final data = res.data['data'];
       await api.saveTokens(data['accessToken'], data['refreshToken']);
-      await refreshBootstrap();
-      state = state.copyWith(loading: false, isAuthenticated: true);
-      return true;
+      if (await refreshBootstrap()) return true;
+      state = state.copyWith(
+          loading: false, error: 'تعذر تحميل الحساب. حاول مجدداً');
+      return false;
     } on DioException catch (e) {
-      state = state.copyWith(loading: false, error: _extractDioError(e, 'فشل إنشاء الحساب'));
+      if (e.response?.data is Map &&
+          e.response?.data['code'] == 'WEB_VERIFICATION_REQUIRED') {
+        try {
+          await launchUrl(Uri.parse(ApiClient.baseUrl).resolve('/register'),
+              mode: LaunchMode.externalApplication);
+        } catch (_) {
+          // The server also provides instructions for browser registration.
+        }
+      }
+      state = state.copyWith(
+          loading: false, error: _extractDioError(e, 'فشل إنشاء الحساب'));
       return false;
     } catch (_) {
-      state = state.copyWith(loading: false, error: 'حدث خطأ غير متوقع أثناء إنشاء الحساب');
+      state = state.copyWith(
+          loading: false, error: 'حدث خطأ غير متوقع أثناء إنشاء الحساب');
       return false;
     }
   }
 
   Future<void> impersonateStore(String? storeId) async {
     try {
-      final res = await api.dio.post('/admin/stores', data: {'storeId': storeId});
+      final res =
+          await api.dio.post('/admin/stores', data: {'storeId': storeId});
       final data = res.data['data'];
       await api.saveTokens(data['accessToken'], data['refreshToken']);
-      await refreshBootstrap();
-    } catch (_) {}
+      if (!await refreshBootstrap()) await logout();
+    } on DioException catch (e) {
+      state = state.copyWith(error: _extractDioError(e, 'تعذر تغيير المتجر'));
+    }
   }
 
   Future<void> logout() async {
@@ -216,5 +243,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.watch(apiClientProvider), ref.watch(syncEngineProvider));
+  return AuthNotifier(
+      ref.watch(apiClientProvider), ref.watch(syncEngineProvider));
 });
