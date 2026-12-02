@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../auth/auth_provider.dart';
+import 'store_tools_pages.dart';
 
 enum _FieldKind { text, number, multiline, boolean, select, json }
 
@@ -91,11 +91,6 @@ class StoreManagementHub extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final links = <(String, String, IconData, String)>[
-      ('الإشعارات وسجلها', '/dashboard/marketing/push-notifications', Icons.notifications_active_outlined, 'pushNotifications'),
-      ('مظهر المتجر', '/dashboard/settings/appearance', Icons.palette_outlined, 'appearance'),
-      ('إعدادات النطاق', '/dashboard/settings', Icons.language_outlined, 'settings'),
-    ];
     final resources = <_ResourceSpec>[
       if (_can(ref, 'categories', 'view')) _category,
       if (_can(ref, 'catalog', 'view')) _items,
@@ -119,9 +114,10 @@ class StoreManagementHub extends ConsumerWidget {
           _HubTile(icon: Icons.credit_card_outlined, title: 'الاشتراك والفوترة', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _BillingPage()))),
         if (_can(ref, 'settings', 'view'))
           _HubTile(icon: Icons.storefront_outlined, title: 'إعدادات المتجر', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _StoreSettingsPage()))),
-        for (final link in links)
-          if (_can(ref, link.$4, 'view'))
-            _HubTile(icon: link.$3, title: link.$1, onTap: () => _openWeb(context, link.$2)),
+        if (_can(ref, 'pushNotifications', 'view'))
+          _HubTile(icon: Icons.notifications_active_outlined, title: 'الإشعارات وسجل الحملات', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StorePushCampaignsPage()))),
+        if (_can(ref, 'settings', 'view'))
+          _HubTile(icon: Icons.language_outlined, title: 'النطاقات الخاصة', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreDomainsPage()))),
         Card(margin: const EdgeInsets.only(top: 16), child: ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: const Text('تسجيل الخروج', style: TextStyle(color: Colors.red)), onTap: () => ref.read(authProvider.notifier).logout())),
       ],
     );
@@ -146,13 +142,6 @@ class _HubTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         child: ListTile(leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_left), onTap: onTap),
       );
-}
-
-Future<void> _openWeb(BuildContext context, String path) async {
-  final uri = Uri.parse('https://almenu.pro$path');
-  if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح صفحة الموقع')));
-  }
 }
 
 class _StoreResourcePage extends ConsumerStatefulWidget {

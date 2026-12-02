@@ -17,6 +17,9 @@ import * as storeSettings from "@/lib/mobile/routes/store_settings";
 import * as storeStaff from "@/lib/mobile/routes/store_staff";
 import * as storeBilling from "@/lib/mobile/routes/store_billing";
 import * as storeUpload from "@/lib/mobile/routes/store_upload";
+import * as storePushNotifications from "@/lib/mobile/routes/store_push-notifications";
+import * as storeDomains from "@/lib/mobile/routes/store_domains";
+import * as storeResetOrders from "@/lib/mobile/routes/store_reset-orders";
 import * as adminStats from "@/lib/mobile/routes/admin_stats";
 import * as adminUsers from "@/lib/mobile/routes/admin_users";
 import * as adminStores from "@/lib/mobile/routes/admin_stores";
@@ -52,6 +55,9 @@ const ROUTE_MAP: Record<string, HandlerModule> = {
   "store/staff": storeStaff,
   "store/billing": storeBilling,
   "store/upload": storeUpload,
+  "store/push-notifications": storePushNotifications,
+  "store/domains": storeDomains,
+  "store/reset-orders": storeResetOrders,
   "admin/stats": adminStats,
   "admin/users": adminUsers,
   "admin/stores": adminStores,
