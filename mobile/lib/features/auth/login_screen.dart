@@ -4,6 +4,7 @@ import '../../core/navigation/slide_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import 'auth_provider.dart';
+import 'password_reset_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -97,6 +98,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onSubmitted: (_) => state.loading ? null : _submit(),
                 decoration: const InputDecoration(labelText: 'كلمة المرور'),
               ),
+              if (!_isStaff)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PasswordResetScreen()),
+                    ),
+                    child: const Text('نسيت كلمة المرور؟'),
+                  ),
+                ),
               const SizedBox(height: 10),
 
               Align(
@@ -180,6 +191,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _otpCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(authProvider.notifier).clearPendingRegistration();
+  }
 
   @override
   void dispose() {
@@ -187,11 +205,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
+    _otpCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    final ok = await ref.read(authProvider.notifier).register(
+    final state = ref.read(authProvider);
+    final ok = state.requiresVerification
+        ? await ref.read(authProvider.notifier).verifyRegistration(
+            state.verificationEmail ?? _emailCtrl.text.trim(), _otpCtrl.text.trim())
+        : await ref.read(authProvider.notifier).register(
           _nameCtrl.text.trim(),
           _emailCtrl.text.trim(),
           _passwordCtrl.text,
@@ -216,13 +239,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'إنشاء حساب جديد',
+                state.requiresVerification ? 'التحقق من البريد الإلكتروني' : 'إنشاء حساب جديد',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 6),
-              const Text(
-                'أنشئ متجرك الإلكتروني الآن وابدأ في استقبال الطلبات',
-                style: TextStyle(color: AppPalette.surface500, fontSize: 14),
+              Text(
+                state.requiresVerification
+                    ? 'أدخل كود التحقق المكوّن من 6 أرقام الذي أرسلناه إلى ${state.verificationEmail ?? _emailCtrl.text}'
+                    : 'أنشئ متجرك الإلكتروني الآن وابدأ في استقبال الطلبات',
+                style: const TextStyle(color: AppPalette.surface500, fontSize: 14),
               ),
               const SizedBox(height: 24),
 
@@ -231,6 +256,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
               ],
 
+              if (state.requiresVerification) ...[
+                TextField(
+                  controller: _otpCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.ltr,
+                  decoration: const InputDecoration(labelText: 'كود التحقق', counterText: ''),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: state.loading ? null : () => ref.read(authProvider.notifier).resendRegistrationCode(state.verificationEmail ?? _emailCtrl.text.trim()),
+                    child: const Text('إعادة إرسال الكود'),
+                  ),
+                ),
+              ] else ...[
               TextField(
                 controller: _nameCtrl,
                 textInputAction: TextInputAction.next,
@@ -261,6 +303,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 onSubmitted: (_) => state.loading ? null : _submit(),
                 decoration: const InputDecoration(labelText: 'كلمة المرور'),
               ),
+              ],
               const SizedBox(height: 24),
 
               FlatPressButton(
@@ -272,8 +315,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           height: 20,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : const Text(
-                          'إنشاء الحساب',
+                      : Text(
+                          state.requiresVerification ? 'تأكيد البريد وإنشاء المتجر' : 'إنشاء الحساب',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 15,

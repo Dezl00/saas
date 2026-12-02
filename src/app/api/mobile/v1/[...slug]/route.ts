@@ -2,6 +2,9 @@ import { mobileError } from "@/lib/mobile/auth";
 import * as authLogin from "@/lib/mobile/routes/auth_login";
 import * as authRefresh from "@/lib/mobile/routes/auth_refresh";
 import * as authRegister from "@/lib/mobile/routes/auth_register";
+import * as authPasswordReset from "@/lib/mobile/routes/auth_password-reset";
+import * as authRegisterVerify from "@/lib/mobile/routes/auth_register-verify";
+import * as authRegisterResend from "@/lib/mobile/routes/auth_register-resend";
 import * as bootstrap from "@/lib/mobile/routes/bootstrap";
 import * as sync from "@/lib/mobile/routes/sync";
 import * as storeDashboard from "@/lib/mobile/routes/store_dashboard";
@@ -44,6 +47,9 @@ const ROUTE_MAP: Record<string, HandlerModule> = {
   "auth/login": authLogin,
   "auth/refresh": authRefresh,
   "auth/register": authRegister,
+  "auth/register/verify": authRegisterVerify,
+  "auth/register/resend": authRegisterResend,
+  "auth/password-reset": authPasswordReset,
   "bootstrap": bootstrap,
   "sync": sync,
   "store/dashboard": storeDashboard,
