@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import '../auth/auth_provider.dart';
+import 'management_hub.dart';
 
 class StoreShell extends ConsumerStatefulWidget {
   const StoreShell({super.key});
@@ -211,6 +212,7 @@ class _StoreShellState extends ConsumerState<StoreShell> {
             _buildOrdersTab(),
             _buildCatalogTab(),
             _buildSettingsTab(),
+            const ManagementHub(),
           ],
         ),
       ),
@@ -230,6 +232,8 @@ class _StoreShellState extends ConsumerState<StoreShell> {
                 icon: Icon(Icons.restaurant_menu_outlined), label: 'المنتجات'),
             BottomNavigationBarItem(
                 icon: Icon(Icons.settings_outlined), label: 'المزيد'),
+            BottomNavigationBarItem(
+                icon: Icon(Icons.grid_view_outlined), label: 'الإدارة'),
           ],
         ),
       ),

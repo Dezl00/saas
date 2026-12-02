@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import '../auth/auth_provider.dart';
+import '../store/management_hub.dart';
 
 class AdminShell extends ConsumerStatefulWidget {
   const AdminShell({super.key});
@@ -85,6 +86,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
             _buildStoresTab(),
             _buildPaymentsTab(),
             _buildAdminSettingsTab(),
+            const ManagementHub(admin: true),
           ],
         ),
       ),
@@ -104,6 +106,8 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                 icon: Icon(Icons.receipt_long_outlined), label: 'المدفوعات'),
             BottomNavigationBarItem(
                 icon: Icon(Icons.settings_outlined), label: 'المنصة'),
+            BottomNavigationBarItem(
+                icon: Icon(Icons.grid_view_outlined), label: 'الإدارة'),
           ],
         ),
       ),
