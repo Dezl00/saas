@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { mobileError, mobileOk, requireMobileAdmin } from "@/lib/mobile/auth";
+import { deleteImageFromCloudinary } from "@/lib/upload";
 
 export async function GET(request: Request) {
   const authResult = requireMobileAdmin(request);
@@ -85,9 +86,21 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return mobileError("معرف المستخدم مطلوب", 400);
 
-  await prisma.user.deleteMany({
+  const user = await prisma.user.findFirst({
     where: { id, role: { not: "ADMIN" } },
+    include: { store: { include: { categories: true, menuItems: true, banners: true, paymentRequests: true, pushCampaigns: true } } },
   });
+  if (!user) return mobileError("المستخدم غير موجود", 404);
+  const imageUrls = [
+    user.store?.logo,
+    ...((user.store?.categories || []).map((row) => row.image)),
+    ...((user.store?.menuItems || []).map((row) => row.image)),
+    ...((user.store?.banners || []).map((row) => row.image)),
+    ...((user.store?.paymentRequests || []).map((row) => row.receiptImage)),
+    ...((user.store?.pushCampaigns || []).map((row) => row.image)),
+  ].filter((url): url is string => Boolean(url));
+  await prisma.user.delete({ where: { id: user.id } });
+  await Promise.allSettled(imageUrls.map((url) => deleteImageFromCloudinary(url)));
 
   return mobileOk({ id, deleted: true });
 }

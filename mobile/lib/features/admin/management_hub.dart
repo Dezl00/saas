@@ -14,6 +14,7 @@ class AdminManagementHub extends ConsumerWidget {
     const Text('إدارة المنصة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
     const SizedBox(height: 12),
     _AdminTile('المستخدمون', Icons.people_outline, () => _push(context, const _AdminListPage(kind: _AdminKind.users))),
+    _AdminTile('إدارة المتاجر', Icons.store_mall_directory_outlined, () => _push(context, const _AdminStoresPage())),
     _AdminTile('الباقات', Icons.workspace_premium_outlined, () => _push(context, const _AdminListPage(kind: _AdminKind.plans))),
     _AdminTile('طلبات الدفع', Icons.receipt_long_outlined, () => _push(context, const _AdminListPage(kind: _AdminKind.payments))),
     _AdminTile('إشعارات الإدارة', Icons.notifications_outlined, () => _push(context, const _AdminListPage(kind: _AdminKind.notifications))),
@@ -66,13 +67,124 @@ class _AdminListPageState extends ConsumerState<_AdminListPage> {
   void _notice(String t){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t)));}
   Future<void> _setUserStatus(Map<String,dynamic> row)async{try{await ref.read(apiClientProvider).dio.patch('/admin/users',data:{'id':row['id'],'status':row['status']=='ACTIVE'?'SUSPENDED':'ACTIVE'});await _load();}catch(_){_notice('تعذر تحديث المستخدم');}}
   Future<void> _deleteUser(Map<String,dynamic> row)async{if(!await _confirm('حذف المستخدم ${row['name']} نهائيًا؟'))return;try{await ref.read(apiClientProvider).dio.delete('/admin/users',queryParameters:{'id':row['id']});await _load();}catch(_){_notice('تعذر حذف المستخدم');}}
+  Future<void> _changeUserPassword(Map<String,dynamic> row) async {
+    final password = TextEditingController();
+    final next = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: Text('تغيير كلمة مرور ${row['name'] ?? 'المستخدم'}'),
+      content: TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة المرور الجديدة (6 أحرف على الأقل)')),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, password.text), child: const Text('حفظ'))],
+    ));
+    password.dispose();
+    if (next == null) return;
+    if (next.trim().length < 6) return _notice('كلمة المرور يجب ألا تقل عن 6 أحرف');
+    try { await ref.read(apiClientProvider).dio.patch('/admin/users', data: {'id': row['id'], 'password': next}); _notice('تم تغيير كلمة المرور'); }
+    catch (_) { _notice('تعذر تغيير كلمة المرور'); }
+  }
   Future<bool> _confirm(String text)async=>await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('تأكيد الإجراء'),content:Text(text),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('تأكيد'))]))??false;
   Future<void> _paymentAction(Map<String,dynamic> row,String status)async{try{await ref.read(apiClientProvider).dio.patch('/admin/payment-requests',data:{'id':row['id'],'status':status});_notice(status=='APPROVED'?'تم اعتماد الطلب':'تم رفض الطلب');await _load();}catch(e){_notice('تعذر معالجة طلب الدفع');}}
-  Future<void> _planEditor([Map<String,dynamic>? row])async{final name=TextEditingController(text:row?['name']?.toString()??'');final price=TextEditingController(text:row?['price']?.toString()??'');final days=TextEditingController(text:row?['durationDays']?.toString()??'30');final description=TextEditingController(text:row?['description']?.toString()??'');final values=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(title:Text(row==null?'إضافة باقة':'تعديل الباقة'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'اسم الباقة')),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'السعر')),TextField(controller:days,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'المدة بالأيام')),TextField(controller:description,decoration:const InputDecoration(labelText:'الوصف'))])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,[name.text,price.text,days.text,description.text]),child:const Text('حفظ'))]));if(values==null)return;try{final data={'name':values[0].trim(),'price':num.tryParse(values[1])??0,'durationDays':int.tryParse(values[2])??30,'description':values[3].trim(),'isActive':row?['isActive']??true,if(row!=null)'id':row['id']};await ref.read(apiClientProvider).dio.request('/admin/plans',data:data,options:Options(method:row==null?'POST':'PATCH'));await _load();}catch(_){_notice('تعذر حفظ الباقة');}finally{name.dispose();price.dispose();days.dispose();description.dispose();}}
+  Future<void> _planEditor([Map<String, dynamic>? row]) async {
+    final name = TextEditingController(text: row?['name']?.toString() ?? '');
+    final price = TextEditingController(text: row?['price']?.toString() ?? '');
+    final days = TextEditingController(text: row?['durationDays']?.toString() ?? '30');
+    final order = TextEditingController(text: row?['sortOrder']?.toString() ?? '0');
+    final description = TextEditingController(text: row?['description']?.toString() ?? '');
+    final productLimit = TextEditingController();
+    final branchLimit = TextEditingController();
+    final staffLimit = TextEditingController();
+    final rawFeatures = row?['features'];
+    final features = <String, dynamic>{
+      'products': rawFeatures is Map ? rawFeatures['products'] ?? -1 : -1,
+      'branches': rawFeatures is Map ? rawFeatures['branches'] ?? 1 : 1,
+      'staff': rawFeatures is Map ? rawFeatures['staff'] ?? 1 : 1,
+      'qr': rawFeatures is Map && rawFeatures['qr'] == true,
+      'reports': rawFeatures is Map && rawFeatures['reports'] == true,
+      'ai': rawFeatures is Map && rawFeatures['ai'] == true,
+      'customDomain': rawFeatures is Map && rawFeatures['customDomain'] == true,
+      'removeBranding': rawFeatures is Map && rawFeatures['removeBranding'] == true,
+    };
+    productLimit.text = features['products'].toString();
+    branchLimit.text = features['branches'].toString();
+    staffLimit.text = features['staff'].toString();
+    var isActive = row?['isActive'] != false;
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(row == null ? 'إضافة باقة' : 'تعديل الباقة'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الباقة')),
+                  TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر')),
+                  TextField(controller: days, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المدة بالأيام')),
+                  TextField(controller: order, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الترتيب')),
+                  TextField(controller: description, decoration: const InputDecoration(labelText: 'الوصف')),
+                  const Divider(),
+                  TextField(controller: productLimit, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'حد الأصناف (-1 بلا حد)'), onChanged: (value) => features['products'] = int.tryParse(value) ?? -1),
+                  TextField(controller: branchLimit, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'حد الفروع'), onChanged: (value) => features['branches'] = int.tryParse(value) ?? 1),
+                  TextField(controller: staffLimit, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'حد الموظفين'), onChanged: (value) => features['staff'] = int.tryParse(value) ?? 1),
+                  for (final entry in const <(String, String)>[
+                    ('qr', 'QR Code الطاولات'),
+                    ('reports', 'التقارير المتقدمة'),
+                    ('ai', 'ميزات الذكاء الاصطناعي'),
+                    ('customDomain', 'الدومين المخصص'),
+                    ('removeBranding', 'إزالة العلامة التجارية'),
+                  ])
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(entry.$2),
+                      value: features[entry.$1] == true,
+                      onChanged: (value) => setDialogState(() => features[entry.$1] = value),
+                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('الباقة مفعلة'),
+                    value: isActive,
+                    onChanged: (value) => setDialogState(() => isActive = value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'name': name.text.trim(),
+                'price': num.tryParse(price.text) ?? 0,
+                'durationDays': int.tryParse(days.text) ?? 30,
+                'sortOrder': int.tryParse(order.text) ?? 0,
+                'description': description.text.trim(),
+                'features': features,
+                'isActive': isActive,
+              }),
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    for (final controller in [name, price, days, order, description, productLimit, branchLimit, staffLimit]) { controller.dispose(); }
+    if (values == null) return;
+    try {
+      final data = {...values, if (row != null) 'id': row['id']};
+      await ref.read(apiClientProvider).dio.request(
+        '/admin/plans',
+        data: data,
+        options: Options(method: row == null ? 'POST' : 'PATCH'),
+      );
+      await _load();
+    } catch (_) {
+      _notice('تعذر حفظ الباقة');
+    }
+  }
   Future<void> _togglePlan(Map<String,dynamic> row)async{try{await ref.read(apiClientProvider).dio.patch('/admin/plans',data:{'id':row['id'],'isActive':row['isActive']!=true});await _load();}catch(_){_notice('تعذر تحديث الباقة');}}
   Future<void> _markRead([String? id])async{try{await ref.read(apiClientProvider).dio.patch('/admin/notifications',data:{if(id!=null)'id':id});await _load();}catch(_){_notice('تعذر تحديث الإشعار');}}
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(_title),actions:[if(widget.kind==_AdminKind.plans)IconButton(onPressed:()=>_planEditor(),icon:const Icon(Icons.add)),if(widget.kind==_AdminKind.notifications)IconButton(onPressed:()=>_markRead(),tooltip:'تحديد الكل كمقروء',icon:const Icon(Icons.done_all)),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),body:Column(children:[if(widget.kind==_AdminKind.payments)Padding(padding:const EdgeInsets.all(8),child:SegmentedButton<String>(segments:const [ButtonSegment(value:'PENDING',label:Text('معلّقة')),ButtonSegment(value:'APPROVED',label:Text('مقبولة')),ButtonSegment(value:'REJECTED',label:Text('مرفوضة'))],selected:{_paymentStatus},onSelectionChanged:(v){setState(()=>_paymentStatus=v.first);_load();})),Expanded(child:_loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:_load,child:_rows.isEmpty?ListView(children:const [SizedBox(height:180),Center(child:Text('لا توجد بيانات'))]):ListView.builder(padding:const EdgeInsets.all(12),itemCount:_rows.length,itemBuilder:(context,i)=>_buildRow(_rows[i]))))]));
-  Widget _buildRow(Map<String,dynamic> row){switch(widget.kind){case _AdminKind.users:return Card(child:ListTile(title:Text(row['name']??''),subtitle:Text('${row['email']??''} • ${row['status']??''}'),trailing:PopupMenuButton<String>(onSelected:(v)=>v=='toggle'?_setUserStatus(row):_deleteUser(row),itemBuilder:(_)=>[const PopupMenuItem(value:'toggle',child:Text('تغيير الحالة')),const PopupMenuItem(value:'delete',child:Text('حذف'))])));case _AdminKind.plans:return Card(child:ListTile(title:Text(row['name']??''),subtitle:Text('${row['price']} • ${row['durationDays']} يوم • ${row['isActive']==true?'مفعّلة':'متوقفة'}'),onTap:()=>_planEditor(row),trailing:Switch(value:row['isActive']==true,onChanged:(_)=>_togglePlan(row))));case _AdminKind.payments:return Card(child:ListTile(title:Text(row['store']?['name']??''),subtitle:Text('${row['plan']?['name']??''} • ${row['amount']} • ${row['status']}'),onTap:()=>_showPayment(row),trailing:row['status']=='PENDING'?PopupMenuButton<String>(onSelected:(v)=>_paymentAction(row,v),itemBuilder:(_)=>[const PopupMenuItem(value:'APPROVED',child:Text('اعتماد')),const PopupMenuItem(value:'REJECTED',child:Text('رفض'))]):null));case _AdminKind.notifications:return Card(child:ListTile(leading:Icon(row['isRead']==true?Icons.notifications_none:Icons.notifications_active,color:row['isRead']==true?null:Theme.of(context).colorScheme.primary),title:Text(row['title']??''),subtitle:Text(row['message']??''),onTap:()async{if(row['isRead']!=true)await _markRead(row['id']);final link=row['link']?.toString();if(link!=null&&link.isNotEmpty){final uri=Uri.tryParse(link);await launchUrl(uri?.hasScheme==true?uri!:Uri.parse('https://almenu.pro$link'),mode:LaunchMode.externalApplication);}}));}}
+  Widget _buildRow(Map<String,dynamic> row){switch(widget.kind){case _AdminKind.users:return Card(child:ListTile(title:Text(row['name']??''),subtitle:Text('${row['email']??''} • ${row['status']??''}'),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='toggle')_setUserStatus(row);if(v=='password')_changeUserPassword(row);if(v=='delete')_deleteUser(row);},itemBuilder:(_)=>[const PopupMenuItem(value:'toggle',child:Text('تغيير الحالة')),const PopupMenuItem(value:'password',child:Text('تغيير كلمة المرور')),const PopupMenuItem(value:'delete',child:Text('حذف نهائي'))])));case _AdminKind.plans:return Card(child:ListTile(title:Text(row['name']??''),subtitle:Text('${row['price']} • ${row['durationDays']} يوم • ${row['isActive']==true?'مفعّلة':'متوقفة'}'),onTap:()=>_planEditor(row),trailing:Switch(value:row['isActive']==true,onChanged:(_)=>_togglePlan(row))));case _AdminKind.payments:return Card(child:ListTile(title:Text(row['store']?['name']??''),subtitle:Text('${row['plan']?['name']??''} • ${row['amount']} • ${row['status']}'),onTap:()=>_showPayment(row),trailing:row['status']=='PENDING'?PopupMenuButton<String>(onSelected:(v)=>_paymentAction(row,v),itemBuilder:(_)=>[const PopupMenuItem(value:'APPROVED',child:Text('اعتماد')),const PopupMenuItem(value:'REJECTED',child:Text('رفض'))]):null));case _AdminKind.notifications:return Card(child:ListTile(leading:Icon(row['isRead']==true?Icons.notifications_none:Icons.notifications_active,color:row['isRead']==true?null:Theme.of(context).colorScheme.primary),title:Text(row['title']??''),subtitle:Text(row['message']??''),onTap:()async{if(row['isRead']!=true)await _markRead(row['id']);final link=row['link']?.toString();if(link!=null&&link.isNotEmpty){final uri=Uri.tryParse(link);await launchUrl(uri?.hasScheme==true?uri!:Uri.parse('https://almenu.pro$link'),mode:LaunchMode.externalApplication);}}));}}
   Future<void> _showPayment(Map<String, dynamic> row) async {
     await showDialog<void>(
       context: context,
@@ -195,6 +307,55 @@ List<String> get _keys=>widget.appearance?_appearanceFields:[..._platformText,..
 Future<void> _save()async{final path=widget.appearance?'/admin/appearance':'/admin/settings';final body=<String,dynamic>{};for(final k in _keys){final v=_text[k]!.text.trim();body[k]=_platformNumbers.contains(k)?int.tryParse(v):v;}body.addAll(_bools);try{await ref.read(apiClientProvider).dio.patch(path,data:body);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم الحفظ')));await _load();}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر حفظ الإعدادات')));}}
 @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.appearance?'مظهر لوحة الإدارة':'إعدادات المنصة'),actions:[IconButton(onPressed:_save,icon:const Icon(Icons.save_outlined))]),body:_loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[for(final k in _keys)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:_text[k],decoration:InputDecoration(labelText:_label(k)))),for(final k in _boolKeys)SwitchListTile(title:Text(_label(k)),value:_bools[k]??false,onChanged:(v)=>setState(()=>_bools[k]=v)),FilledButton.icon(onPressed:_save,icon:const Icon(Icons.save),label:const Text('حفظ'))]));
 String _label(String k)=>switch(k){'dashboardTheme'=>'قالب لوحة الإدارة','dashboardFont'=>'خط لوحة الإدارة','dashboardCustomColor'=>'اللون المخصص','name'=>'اسم المنصة','logo'=>'رابط الشعار','supportWhatsapp'=>'واتساب الدعم','enableEmailOtp'=>'التحقق بالبريد','enablePhoneOtp'=>'التحقق بالهاتف','trialDays'=>'أيام التجربة','graceDays'=>'أيام السماح','archiveDays'=>'أيام الأرشفة',_=>k};}
+
+class _AdminStoresPage extends ConsumerStatefulWidget {
+  const _AdminStoresPage();
+  @override
+  ConsumerState<_AdminStoresPage> createState() => _AdminStoresPageState();
+}
+
+class _AdminStoresPageState extends ConsumerState<_AdminStoresPage> {
+  final _search = TextEditingController();
+  List<Map<String, dynamic>> _stores = [];
+  bool _loading = true;
+  String _status = 'ALL';
+  @override void initState() { super.initState(); _load(); }
+  @override void dispose() { _search.dispose(); super.dispose(); }
+  void _notice(String value) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value))); }
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final query = <String, dynamic>{'limit': 50, if (_search.text.trim().isNotEmpty) 'q': _search.text.trim(), if (_status != 'ALL') 'status': _status};
+      _stores = (await ref.read(apiClientProvider).pages('/admin/stores', 'stores', query: query)).map((e) => Map<String, dynamic>.from(e)).toList();
+    } on DioException catch (e) { _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر تحميل المتاجر' : 'تعذر تحميل المتاجر'); }
+    if (mounted) setState(() => _loading = false);
+  }
+  Future<void> _update(Map<String, dynamic> store, Map<String, dynamic> data) async {
+    try { await ref.read(apiClientProvider).dio.patch('/admin/stores', data: {'id': store['id'], ...data}); await _load(); }
+    on DioException catch (e) { _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر تحديث المتجر' : 'تعذر تحديث المتجر'); }
+  }
+  Future<void> _assignPlan(Map<String, dynamic> store) async {
+    try {
+      final response = await ref.read(apiClientProvider).dio.get('/admin/plans');
+      final plans = ((response.data['data']['plans'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+      if (plans.isEmpty || !mounted) { _notice('لا توجد باقات متاحة'); return; }
+      String? selected = store['subscription']?['plan']?['id']?.toString() ?? plans.first['id']?.toString();
+      final id = await showDialog<String>(context: context, builder: (c) => StatefulBuilder(builder: (c, setDialog) => AlertDialog(title: Text('باقة متجر ${store['name'] ?? ''}'), content: DropdownButtonFormField<String>(value: selected, items: plans.map((p) => DropdownMenuItem(value: p['id'].toString(), child: Text('${p['name']} • ${p['price']}'))).toList(), onChanged: (v) => setDialog(() => selected = v)), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(c, selected), child: const Text('تعيين'))])));
+      if (id != null) await _update(store, {'planId': id});
+    } on DioException catch (e) { _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر تحميل الباقات' : 'تعذر تحميل الباقات'); }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('إدارة المتاجر'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+    body: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: TextField(controller: _search, textInputAction: TextInputAction.search, onSubmitted: (_) => _load(), decoration: InputDecoration(labelText: 'ابحث بالاسم أو الرابط', prefixIcon: const Icon(Icons.search), suffixIcon: IconButton(onPressed: _load, icon: const Icon(Icons.arrow_forward))))),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'ALL', label: Text('الكل')), ButtonSegment(value: 'ACTIVE', label: Text('مفعّل')), ButtonSegment(value: 'SUSPENDED', label: Text('موقوف'))], selected: {_status}, onSelectionChanged: (v) { setState(() => _status = v.first); _load(); })),
+      Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(onRefresh: _load, child: _stores.isEmpty ? ListView(children: const [SizedBox(height: 180), Center(child: Text('لا توجد متاجر'))]) : ListView.builder(padding: const EdgeInsets.all(12), itemCount: _stores.length, itemBuilder: (context, index) {
+        final store = _stores[index]; final active = store['status'] == 'ACTIVE';
+        return Card(child: Column(children: [ListTile(title: Text(store['name']?.toString() ?? ''), subtitle: Text('${store['subdomain'] ?? '-'} • ${store['user']?['name'] ?? '-'}\n${store['user']?['email'] ?? ''} • ${store['subscription']?['plan']?['name'] ?? 'بلا باقة'}'), isThreeLine: true, trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'status') _update(store, {'status': active ? 'SUSPENDED' : 'ACTIVE'}); if (v == 'plan') _assignPlan(store); if (v == 'enter') ref.read(authProvider.notifier).impersonateStore(store['id']); }, itemBuilder: (_) => [PopupMenuItem(value: 'status', child: Text(active ? 'إيقاف المتجر' : 'تفعيل المتجر')), const PopupMenuItem(value: 'plan', child: Text('تعيين باقة')), const PopupMenuItem(value: 'enter', child: Text('دخول إلى المتجر'))])), SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16), title: const Text('إظهار العلامة المائية'), value: store['showWatermark'] == true, onChanged: (v) => _update(store, {'showWatermark': v}))]));
+      })))
+    ]),
+  );
+}
 
 class _AdminPaymentMethodsPage extends ConsumerStatefulWidget {
   const _AdminPaymentMethodsPage();

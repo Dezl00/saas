@@ -37,6 +37,12 @@ import * as adminPaymentMethods from "@/lib/mobile/routes/admin_payment-methods"
 import * as adminStoreCreate from "@/lib/mobile/routes/admin_store-create";
 import * as adminDefaultProducts from "@/lib/mobile/routes/admin_default-products";
 import * as aiMenuScan from "@/lib/mobile/routes/ai_menu-scan";
+import * as storeItemsBulk from "@/lib/mobile/routes/store_items-bulk";
+import * as storeItemGenerateImage from "@/lib/mobile/routes/store_item-generate-image";
+import * as storeCategoriesReorder from "@/lib/mobile/routes/store_categories-reorder";
+import * as storeMenuExport from "@/lib/mobile/routes/store_menu-export";
+import * as storeMenuImportPreview from "@/lib/mobile/routes/store_menu-import-preview";
+import * as storeMenuImportConfirm from "@/lib/mobile/routes/store_menu-import-confirm";
 
 type HandlerModule = {
   GET?: (req: Request, ctx?: any) => Promise<Response>;
@@ -57,7 +63,12 @@ const ROUTE_MAP: Record<string, HandlerModule> = {
   "store/dashboard": storeDashboard,
   "store/orders": storeOrders,
   "store/categories": storeCategories,
+  "store/categories/reorder": storeCategoriesReorder,
   "store/items": storeItems,
+  "store/items/bulk": storeItemsBulk,
+  "store/menu-export": storeMenuExport,
+  "store/menu-import/preview": storeMenuImportPreview,
+  "store/menu-import/confirm": storeMenuImportConfirm,
   "store/banners": storeBanners,
   "store/coupons": storeCoupons,
   "store/branches": storeBranches,
@@ -97,6 +108,11 @@ async function dispatch(
   if (slug.length === 3 && slug[0] === "store" && slug[1] === "orders") {
     if (method !== "GET" && method !== "PATCH") return mobileError("Method not allowed", 405);
     return storeOrderDetail[method](request, { params: Promise.resolve({ orderId: slug[2] }) });
+  }
+
+  if (slug.length === 4 && slug[0] === "store" && slug[1] === "items" && slug[3] === "generate-image") {
+    if (method !== "POST") return mobileError("Method not allowed", 405);
+    return storeItemGenerateImage.POST(request, { params: Promise.resolve({ itemId: slug[2] }) });
   }
 
   const mod = ROUTE_MAP[path];

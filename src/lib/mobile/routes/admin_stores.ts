@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       status: true,
       showWatermark: true,
       createdAt: true,
-      user: { select: { id: true, name: true, email: true } },
+      user: { select: { id: true, name: true, email: true, phone: true } },
       subscription: {
         select: {
           status: true,

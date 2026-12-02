@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -161,6 +163,9 @@ class _StoreResourcePageState extends ConsumerState<_StoreResourcePage> {
   List<Map<String, dynamic>> _categories = [];
   bool _loading = true;
   String? _error;
+  final Set<String> _selectedIds = {};
+  bool _selectionMode = false;
+  bool _bulkBusy = false;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -201,18 +206,259 @@ class _StoreResourcePageState extends ConsumerState<_StoreResourcePage> {
     on DioException catch (e) { _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر الحذف' : 'تعذر الحذف'); }
   }
 
+  Future<void> _moveCategory(int index, int delta) async {
+    final target = index + delta;
+    if (target < 0 || target >= _rows.length) return;
+    final reordered = [..._rows];
+    final category = reordered.removeAt(index);
+    reordered.insert(target, category);
+    setState(() => _rows = reordered);
+    try {
+      await ref.read(apiClientProvider).dio.post('/store/categories/reorder', data: {
+        'orderedIds': reordered.map((row) => row['id'].toString()).toList(),
+      });
+    } on DioException catch (e) {
+      _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر حفظ الترتيب' : 'تعذر حفظ الترتيب');
+      await _load();
+    }
+  }
+
+  Future<void> _bulkAction(String action) async {
+    final ids = _selectedIds.toList();
+    if (ids.isEmpty || _bulkBusy) return;
+    Map<String, dynamic> body = {'ids': ids};
+    if (action == 'delete') {
+      if (await _confirm('حذف ${ids.length} صنفًا نهائيًا؟') != true) return;
+      body['action'] = 'delete';
+    } else if (action == 'category') {
+      if (_categories.isEmpty) return _notice('أضف قسمًا أولًا');
+      var categoryId = _categories.first['id'].toString();
+      final selectedCategory = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('نقل الأصناف إلى قسم'),
+          content: DropdownButtonFormField<String>(
+            initialValue: categoryId,
+            items: _categories.map((category) => DropdownMenuItem(
+              value: category['id'].toString(),
+              child: Text(category['name'].toString()),
+            )).toList(),
+            onChanged: (value) => categoryId = value ?? categoryId,
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(context, categoryId), child: const Text('نقل')),
+          ],
+        ),
+      );
+      if (selectedCategory == null) return;
+      body.addAll({'action': 'category', 'categoryId': selectedCategory});
+    } else {
+      body.addAll({'action': 'availability', 'isAvailable': action == 'available'});
+    }
+    setState(() => _bulkBusy = true);
+    try {
+      final response = await ref.read(apiClientProvider).dio.post('/store/items/bulk', data: body);
+      _notice('تم تحديث ${response.data['data']?['count'] ?? ids.length} صنف');
+      _selectedIds.clear();
+      setState(() => _selectionMode = false);
+      await _load();
+    } on DioException catch (e) {
+      _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر تنفيذ الإجراء' : 'تعذر تنفيذ الإجراء');
+    } finally {
+      if (mounted) setState(() => _bulkBusy = false);
+    }
+  }
+
+  Future<void> _exportMenu() async {
+    try {
+      final response = await ref.read(apiClientProvider).dio.get(
+        '/store/menu-export',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data is Uint8List ? response.data as Uint8List : Uint8List.fromList(List<int>.from(response.data));
+      final uri = await FilePicker.saveFile(
+        fileName: 'menu_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+        bytes: bytes,
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      if (uri != null) _notice('تم حفظ ملف المنيو');
+    } on DioException catch (e) {
+      _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر التصدير' : 'تعذر تصدير المنيو');
+    } catch (_) {
+      _notice('تعذر حفظ ملف المنيو');
+    }
+  }
+
+  Future<void> _importMenu() async {
+    try {
+      final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['xlsx']);
+      if (file == null) return;
+      final form = FormData.fromMap({
+        'file': MultipartFile.fromBytes(await file.readAsBytes(), filename: file.name),
+      });
+      final previewResponse = await ref.read(apiClientProvider).dio.post(
+        '/store/menu-import/preview',
+        data: form,
+        options: Options(contentType: 'multipart/form-data'),
+      );
+      final data = Map<String, dynamic>.from(previewResponse.data['data']);
+      final products = ((data['products'] as List?) ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      final categories = ((data['categories'] as List?) ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      if (!mounted) return;
+      final selected = await showDialog<List<Map<String, dynamic>>>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: Text('معاينة الاستيراد • ${products.length} صنف'),
+            content: SizedBox(
+              width: 520,
+              child: products.isEmpty
+                  ? const Text('لم يتم العثور على أصناف صالحة')
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        if ((data['duplicateCount'] as num? ?? 0) > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text('أصناف مكررة: ${data['duplicateCount']}، وهي غير محددة افتراضيًا.'),
+                          ),
+                        for (final product in products)
+                          Card(
+                            child: Column(
+                              children: [
+                                CheckboxListTile(
+                                  value: product['selected'] == true,
+                                  title: Text(product['name']?.toString() ?? ''),
+                                  subtitle: Text('${product['price']} • ${product['categoryName'] ?? 'بدون قسم'}${product['isDuplicate'] == true ? ' • مكرر' : ''}'),
+                                  onChanged: (value) => setDialogState(() => product['selected'] = value == true),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  child: DropdownButtonFormField<String>(
+                                    initialValue: categories.any((category) => category['id'] == product['categoryId']) ? product['categoryId']?.toString() : null,
+                                    decoration: const InputDecoration(labelText: 'القسم'),
+                                    items: categories.map((category) => DropdownMenuItem(
+                                      value: category['id'].toString(),
+                                      child: Text(category['name'].toString()),
+                                    )).toList(),
+                                    onChanged: (value) => setDialogState(() => product['categoryId'] = value ?? ''),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: products.any((product) => product['selected'] == true && (product['categoryId']?.toString().isNotEmpty != true))
+                    ? null
+                    : () => Navigator.pop(context, products.where((product) => product['selected'] == true).toList()),
+                child: const Text('استيراد المحدد'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (selected == null || selected.isEmpty) return;
+      final response = await ref.read(apiClientProvider).dio.post('/store/menu-import/confirm', data: {'products': selected});
+      _notice('تم استيراد ${response.data['data']?['count'] ?? 0} صنف');
+      await _load();
+    } on DioException catch (e) {
+      _notice(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر استيراد الملف' : 'تعذر استيراد الملف');
+    } catch (_) {
+      _notice('تعذر قراءة ملف Excel');
+    }
+  }
+
   Future<bool?> _confirm(String text) => showDialog<bool>(context: context, builder: (context) => AlertDialog(title: const Text('تأكيد'), content: Text(text), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأكيد'))]));
   void _notice(String text) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text))); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.spec.title), actions: [if (widget.spec == _items) IconButton(tooltip: 'مسح قائمة بالذكاء الاصطناعي', onPressed: () async { final count = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => const AiMenuScanPage())); if (count != null) await _load(); }, icon: const Icon(Icons.auto_awesome_outlined)), IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+        appBar: AppBar(
+          title: Text(_selectionMode ? 'تم تحديد ${_selectedIds.length} صنف' : widget.spec.title),
+          actions: [
+            if (widget.spec == _items && _selectionMode) ...[
+              IconButton(
+                tooltip: 'تحديد الكل',
+                onPressed: () => setState(() => _selectedIds.addAll(_rows.map((row) => row['id'].toString()))),
+                icon: const Icon(Icons.select_all),
+              ),
+              PopupMenuButton<String>(
+                enabled: !_bulkBusy,
+                onSelected: _bulkAction,
+                itemBuilder: (_) => [
+                  if (widget.canUpdate) const PopupMenuItem(value: 'available', child: Text('تفعيل المحدد')),
+                  if (widget.canUpdate) const PopupMenuItem(value: 'unavailable', child: Text('إيقاف المحدد')),
+                  if (widget.canUpdate) const PopupMenuItem(value: 'category', child: Text('نقل إلى قسم')),
+                  if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text('حذف المحدد')),
+                ],
+              ),
+              IconButton(
+                tooltip: 'إلغاء التحديد',
+                onPressed: () => setState(() { _selectionMode = false; _selectedIds.clear(); }),
+                icon: const Icon(Icons.close),
+              ),
+            ] else if (widget.spec == _items) ...[
+              IconButton(
+                tooltip: 'استيراد Excel',
+                onPressed: widget.canCreate ? _importMenu : null,
+                icon: const Icon(Icons.upload_file_outlined),
+              ),
+              IconButton(tooltip: 'تصدير Excel', onPressed: _exportMenu, icon: const Icon(Icons.download_outlined)),
+              IconButton(
+                tooltip: 'تحديد أصناف',
+                onPressed: widget.canUpdate || widget.canDelete ? () => setState(() => _selectionMode = true) : null,
+                icon: const Icon(Icons.checklist_rounded),
+              ),
+              IconButton(
+                tooltip: 'مسح قائمة بالذكاء الاصطناعي',
+                onPressed: widget.canCreate ? () async {
+                  final count = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => const AiMenuScanPage()));
+                  if (count != null) await _load();
+                } : null,
+                icon: const Icon(Icons.auto_awesome_outlined),
+              ),
+            ],
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          ],
+        ),
         floatingActionButton: widget.canCreate ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('إضافة')) : null,
         body: _loading ? const Center(child: CircularProgressIndicator()) : _error != null ? Center(child: Text(_error!)) : RefreshIndicator(onRefresh: _load, child: _rows.isEmpty ? ListView(children: const [SizedBox(height: 180), Center(child: Text('لا توجد بيانات'))]) : ListView.builder(padding: const EdgeInsets.all(12), itemCount: _rows.length, itemBuilder: (_, i) {
           final row = _rows[i];
           final title = row[widget.spec.titleKey]?.toString() ?? '(بدون اسم)';
           final subtitle = [if (row['price'] != null) 'السعر: ${row['price']}', if (row['deliveryFee'] != null) 'رسوم التوصيل: ${row['deliveryFee']}', if (row['isActive'] != null) (row['isActive'] == true ? 'مفعّل' : 'متوقف')].join(' • ');
-          return Card(child: ListTile(title: Text(title), subtitle: subtitle.isEmpty ? null : Text(subtitle), leading: row['isActive'] is bool ? Icon(row['isActive'] == true ? Icons.check_circle : Icons.pause_circle_outline, color: row['isActive'] == true ? Colors.green : null) : null, onTap: widget.canUpdate ? () => _edit(row) : null, trailing: PopupMenuButton<String>(onSelected: (value) { if (value == 'edit') _edit(row); if (value == 'delete') _delete(row); }, itemBuilder: (_) => [if (widget.canUpdate) const PopupMenuItem(value: 'edit', child: Text('تعديل')), if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text('حذف'))])));
+          final rowId = row['id'].toString();
+          if (widget.spec == _category) {
+            return Card(child: ListTile(
+              title: Text(title),
+              subtitle: subtitle.isEmpty ? null : Text(subtitle),
+              leading: const Icon(Icons.drag_indicator),
+              onTap: widget.canUpdate ? () => _edit(row) : null,
+              trailing: Wrap(spacing: 0, children: [
+                IconButton(tooltip: 'تحريك لأعلى', onPressed: widget.canUpdate && i > 0 ? () => _moveCategory(i, -1) : null, icon: const Icon(Icons.keyboard_arrow_up)),
+                IconButton(tooltip: 'تحريك لأسفل', onPressed: widget.canUpdate && i < _rows.length - 1 ? () => _moveCategory(i, 1) : null, icon: const Icon(Icons.keyboard_arrow_down)),
+                PopupMenuButton<String>(onSelected: (value) { if (value == 'edit') _edit(row); if (value == 'delete') _delete(row); }, itemBuilder: (_) => [if (widget.canUpdate) const PopupMenuItem(value: 'edit', child: Text('تعديل')), if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text('حذف'))]),
+              ]),
+            ));
+          }
+          return Card(child: ListTile(
+            title: Text(title),
+            subtitle: subtitle.isEmpty ? null : Text(subtitle),
+            leading: _selectionMode
+                ? Checkbox(value: _selectedIds.contains(rowId), onChanged: (value) => setState(() { if (value == true) { _selectedIds.add(rowId); } else { _selectedIds.remove(rowId); } }))
+                : row['isAvailable'] is bool
+                    ? Icon(row['isAvailable'] == true ? Icons.check_circle : Icons.pause_circle_outline, color: row['isAvailable'] == true ? Colors.green : null)
+                    : null,
+            onTap: _selectionMode
+                ? () => setState(() { if (!_selectedIds.add(rowId)) _selectedIds.remove(rowId); })
+                : widget.canUpdate ? () => _edit(row) : null,
+            trailing: _selectionMode ? null : PopupMenuButton<String>(onSelected: (value) { if (value == 'edit') _edit(row); if (value == 'delete') _delete(row); }, itemBuilder: (_) => [if (widget.canUpdate) const PopupMenuItem(value: 'edit', child: Text('تعديل')), if (widget.canDelete) const PopupMenuItem(value: 'delete', child: Text('حذف'))]),
+          ));
         })),
       );
 }
@@ -229,6 +475,7 @@ class _ResourceEditor extends StatefulWidget {
 
 class _ResourceEditorState extends State<_ResourceEditor> {
   bool _uploading = false;
+  bool _generating = false;
   late final Map<String, TextEditingController> _controllers = {for (final f in widget.spec.fields.where((f) => f.kind != _FieldKind.boolean && f.kind != _FieldKind.select)) f.key: TextEditingController(text: widget.initial[f.key] == null ? '' : (f.kind == _FieldKind.json && widget.initial[f.key] is! String ? jsonEncode(widget.initial[f.key]) : widget.initial[f.key].toString()))};
   late final Map<String, bool> _booleans = {for (final f in widget.spec.fields.where((f) => f.kind == _FieldKind.boolean)) f.key: widget.initial.containsKey(f.key) ? widget.initial[f.key] == true : (f.key == 'isActive' || f.key == 'isAvailable')};
   late final Map<String, String?> _selects = {for (final f in widget.spec.fields.where((f) => f.kind == _FieldKind.select)) f.key: widget.initial[f.key]?.toString()};
@@ -246,10 +493,27 @@ class _ResourceEditorState extends State<_ResourceEditor> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر اختيار الصورة')));
     } finally { if (mounted) setState(() => _uploading = false); }
   }
+  Future<void> _generateItemImage() async {
+    final id = widget.initial['id']?.toString();
+    if (id == null || _generating) return;
+    setState(() => _generating = true);
+    try {
+      final response = await widget.api.dio.post('/store/items/$id/generate-image');
+      final image = response.data['data']?['image']?.toString();
+      if (image != null && mounted) {
+        setState(() => _controllers['image']?.text = image);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم توليد صورة الصنف')));
+      }
+    } on DioException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.response?.data is Map ? e.response?.data['error']?.toString() ?? 'تعذر توليد الصورة' : 'تعذر توليد الصورة')));
+    } finally {
+      if (mounted) setState(() => _generating = false);
+    }
+  }
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text(widget.initial['id'] == null ? 'إضافة ${widget.spec.title}' : 'تعديل ${widget.spec.title}'),
-        content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [for (final field in widget.spec.fields) if (field.kind == _FieldKind.boolean) SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(field.label), value: _booleans[field.key] ?? false, onChanged: (value) => setState(() => _booleans[field.key] = value)) else if (field.kind == _FieldKind.select) DropdownButtonFormField<String>(value: _selects[field.key], decoration: InputDecoration(labelText: field.label), items: (field.key == 'categoryId' ? widget.categories.map((c) => {'id': c['id'].toString(), 'name': c['name'].toString()}).toList() : field.options).map((o) => DropdownMenuItem(value: o['id'], child: Text(o['name'] ?? o['id'] ?? ''))).toList(), onChanged: (v) => setState(() => _selects[field.key] = v)) else Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: _controllers[field.key], keyboardType: field.kind == _FieldKind.number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text, maxLines: field.kind == _FieldKind.multiline || field.kind == _FieldKind.json ? 4 : 1, decoration: InputDecoration(labelText: field.label, hintText: field.kind == _FieldKind.json ? '[{"name":"كبير","price":10}]' : null, suffixIcon: ['image','logo','qrCode'].contains(field.key) ? IconButton(onPressed: _uploading ? null : () => _pickImage(_controllers[field.key]!), tooltip: 'اختيار صورة ورفعها', icon: _uploading ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.photo_library_outlined)) : null))) ]))),
+        content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [for (final field in widget.spec.fields) if (field.kind == _FieldKind.boolean) SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(field.label), value: _booleans[field.key] ?? false, onChanged: (value) => setState(() => _booleans[field.key] = value)) else if (field.kind == _FieldKind.select) DropdownButtonFormField<String>(value: _selects[field.key], decoration: InputDecoration(labelText: field.label), items: (field.key == 'categoryId' ? widget.categories.map((c) => {'id': c['id'].toString(), 'name': c['name'].toString()}).toList() : field.options).map((o) => DropdownMenuItem(value: o['id'], child: Text(o['name'] ?? o['id'] ?? ''))).toList(), onChanged: (v) => setState(() => _selects[field.key] = v)) else Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: _controllers[field.key], keyboardType: field.kind == _FieldKind.number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text, maxLines: field.kind == _FieldKind.multiline || field.kind == _FieldKind.json ? 4 : 1, decoration: InputDecoration(labelText: field.label, hintText: field.kind == _FieldKind.json ? '[{"name":"كبير","price":10}]' : null, suffixIcon: field.key == 'image' && widget.spec == _items ? Row(mainAxisSize: MainAxisSize.min, children: [IconButton(onPressed: _uploading ? null : () => _pickImage(_controllers[field.key]!), tooltip: 'اختيار صورة ورفعها', icon: _uploading ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.photo_library_outlined)), if (widget.initial['id'] != null) IconButton(onPressed: _generating ? null : _generateItemImage, tooltip: 'توليد صورة بالذكاء الاصطناعي', icon: _generating ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.auto_awesome_outlined))]) : ['image','logo','qrCode'].contains(field.key) ? IconButton(onPressed: _uploading ? null : () => _pickImage(_controllers[field.key]!), tooltip: 'اختيار صورة ورفعها', icon: _uploading ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.photo_library_outlined)) : null))) ]))),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')), FilledButton(onPressed: () { final values = <String, dynamic>{}; try { for (final f in widget.spec.fields) { if (f.kind == _FieldKind.boolean) { values[f.key] = _booleans[f.key] ?? false; } else if (f.kind == _FieldKind.select) { if (_selects[f.key] != null) values[f.key] = _selects[f.key]; } else { final text = _controllers[f.key]!.text.trim(); if (text.isNotEmpty) values[f.key] = f.kind == _FieldKind.number ? num.tryParse(text) : f.kind == _FieldKind.json ? jsonDecode(text) : text; } } Navigator.pop(context, values); } on FormatException { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('صيغة JSON غير صحيحة'))); } }, child: const Text('حفظ'))],
       );
 }
