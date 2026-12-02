@@ -22,7 +22,9 @@ export async function GET(request: Request) {
       sinceDate = parsed;
     }
 
-    const updatedFilter = sinceDate ? { gt: sinceDate } : undefined;
+    // Return the start of the read window so changes during the queries are seen again.
+    const serverTime = new Date();
+    const updatedFilter = sinceDate ? { gt: sinceDate, lte: serverTime } : undefined;
     const canCatalog = hasPermission({ user }, "catalog", "view");
     const canCategories = hasPermission({ user }, "categories", "view") || canCatalog;
     const canOrders = hasPermission({ user }, "orders", "view");
@@ -82,7 +84,7 @@ export async function GET(request: Request) {
       canOrders
         ? prisma.order.findMany({
             where: { storeId, ...(updatedFilter ? { updatedAt: updatedFilter } : {}) },
-            take: 50,
+            ...(sinceDate ? {} : { take: 50 }),
             orderBy: { updatedAt: "desc" },
             select: {
               id: true,
@@ -173,7 +175,7 @@ export async function GET(request: Request) {
     ]);
 
     return mobileOk({
-      serverTime: new Date().toISOString(),
+      serverTime: serverTime.toISOString(),
       isDelta: !!sinceDate,
       changes: {
         categories,

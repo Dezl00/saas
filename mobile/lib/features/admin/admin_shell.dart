@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
@@ -25,7 +26,8 @@ class _AdminShellState extends ConsumerState<AdminShell> {
 
   Future<void> _loadCachedThenSync() async {
     final sync = ref.read(syncEngineProvider);
-    final cachedStats = await sync.readCache<Map<String, dynamic>>('admin_stats');
+    final cachedStats =
+        await sync.readCache<Map<String, dynamic>>('admin_stats');
     final cachedStores = await sync.readCache<List<dynamic>>('admin_stores');
     if (mounted) {
       setState(() {
@@ -39,27 +41,35 @@ class _AdminShellState extends ConsumerState<AdminShell> {
   Future<void> _refresh() async {
     final api = ref.read(apiClientProvider);
     final sync = ref.read(syncEngineProvider);
-    try {
-      final results = await Future.wait([
-        api.dio.get('/admin/stats'),
-        api.dio.get('/admin/stores'),
-        api.dio.get('/admin/payment-requests', queryParameters: {'status': 'PENDING'}),
-      ]);
+    Future<void> load(Future<void> Function() action) async {
+      try {
+        await action();
+      } on DioException {
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر تحميل بعض بيانات الإدارة')),
+          );
+      }
+    }
 
-      if (results[0].data['ok'] == true) {
-        final s = Map<String, dynamic>.from(results[0].data['data']);
-        await sync.writeCache('admin_stats', s);
-        if (mounted) setState(() => _stats = s);
-      }
-      if (results[1].data['ok'] == true) {
-        final list = results[1].data['data']['stores'] as List;
-        await sync.writeCache('admin_stores', list);
-        if (mounted) setState(() => _stores = list);
-      }
-      if (results[2].data['ok'] == true) {
-        if (mounted) setState(() => _payments = results[2].data['data']['requests'] as List);
-      }
-    } catch (_) {}
+    await Future.wait([
+      load(() async {
+        final res = await api.dio.get('/admin/stats');
+        final stats = Map<String, dynamic>.from(res.data['data']);
+        await sync.writeCache('admin_stats', stats);
+        if (mounted) setState(() => _stats = stats);
+      }),
+      load(() async {
+        final stores = await api.pages('/admin/stores', 'stores');
+        await sync.writeCache('admin_stores', stores);
+        if (mounted) setState(() => _stores = stores);
+      }),
+      load(() async {
+        final requests = await api.pages('/admin/payment-requests', 'requests',
+            query: {'status': 'PENDING'});
+        if (mounted) setState(() => _payments = requests);
+      }),
+    ]);
   }
 
   @override
@@ -86,10 +96,14 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           currentIndex: _tab,
           onTap: (i) => setState(() => _tab = i),
           items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.dashboard_outlined), label: 'الرئيسية'),
-            BottomNavigationBarItem(icon: Icon(Icons.store_outlined), label: 'المتاجر'),
-            BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'المدفوعات'),
-            BottomNavigationBarItem(icon: Icon(Icons.settings_outlined), label: 'المنصة'),
+            BottomNavigationBarItem(
+                icon: Icon(Icons.dashboard_outlined), label: 'الرئيسية'),
+            BottomNavigationBarItem(
+                icon: Icon(Icons.store_outlined), label: 'المتاجر'),
+            BottomNavigationBarItem(
+                icon: Icon(Icons.receipt_long_outlined), label: 'المدفوعات'),
+            BottomNavigationBarItem(
+                icon: Icon(Icons.settings_outlined), label: 'المنصة'),
           ],
         ),
       ),
@@ -126,8 +140,12 @@ class _AdminShellState extends ConsumerState<AdminShell> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: AppPalette.surface500, fontSize: 13)),
-          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          Text(label,
+              style:
+                  const TextStyle(color: AppPalette.surface500, fontSize: 13)),
+          Text(value,
+              style:
+                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -147,19 +165,25 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(store['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(store['name'] ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     Text(
                       '${store['subdomain'] ?? '-'} • ${store['status']}',
-                      style: const TextStyle(color: AppPalette.surface500, fontSize: 12),
+                      style: const TextStyle(
+                          color: AppPalette.surface500, fontSize: 12),
                     ),
                   ],
                 ),
               ),
               FlatPressButton(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 radius: 12,
-                onTap: () => ref.read(authProvider.notifier).impersonateStore(store['id']),
-                child: const Text('دخول', style: TextStyle(color: Colors.white, fontSize: 12)),
+                onTap: () => ref
+                    .read(authProvider.notifier)
+                    .impersonateStore(store['id']),
+                child: const Text('دخول',
+                    style: TextStyle(color: Colors.white, fontSize: 12)),
               ),
             ],
           ),
@@ -169,7 +193,8 @@ class _AdminShellState extends ConsumerState<AdminShell> {
   }
 
   Widget _buildPaymentsTab() {
-    if (_payments.isEmpty) return const Center(child: Text('لا توجد طلبات دفع معلقة'));
+    if (_payments.isEmpty)
+      return const Center(child: Text('لا توجد طلبات دفع معلقة'));
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: _payments.length,
@@ -183,22 +208,36 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(req['store']?['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text('${req['plan']?['name']} • ${req['amount']}', style: const TextStyle(color: AppPalette.surface500, fontSize: 13)),
+                    Text(req['store']?['name'] ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${req['plan']?['name']} • ${req['amount']}',
+                        style: const TextStyle(
+                            color: AppPalette.surface500, fontSize: 13)),
                   ],
                 ),
               ),
               FlatPressButton(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 radius: 12,
                 onTap: () async {
-                  await ref.read(apiClientProvider).dio.patch('/admin/payment-requests', data: {
-                    'id': req['id'],
-                    'status': 'APPROVED',
-                  });
-                  _refresh();
+                  try {
+                    await ref
+                        .read(apiClientProvider)
+                        .dio
+                        .patch('/admin/payment-requests', data: {
+                      'id': req['id'],
+                      'status': 'APPROVED',
+                    });
+                  } on DioException {
+                    if (context.mounted)
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('تعذر اعتماد الطلب')));
+                  }
+                  if (mounted) await _refresh();
                 },
-                child: const Text('تفعيل', style: TextStyle(color: Colors.white, fontSize: 12)),
+                child: const Text('تفعيل',
+                    style: TextStyle(color: Colors.white, fontSize: 12)),
               ),
             ],
           ),
@@ -216,7 +255,9 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           borderColor: AppPalette.error600.withValues(alpha: 0.25),
           onTap: () => ref.read(authProvider.notifier).logout(),
           child: const Center(
-            child: Text('تسجيل الخروج', style: TextStyle(color: AppPalette.error600, fontWeight: FontWeight.w600)),
+            child: Text('تسجيل الخروج',
+                style: TextStyle(
+                    color: AppPalette.error600, fontWeight: FontWeight.w600)),
           ),
         ),
       ],

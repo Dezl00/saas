@@ -26,6 +26,14 @@ export async function POST(request: Request) {
     const { name, email, password } = parsed.data;
     const phone = body?.phone ? String(body.phone).trim() : null;
 
+    const policy = await prisma.platformSetting.findUnique({
+      where: { id: "1" },
+      select: { enableEmailOtp: true, enablePhoneOtp: true },
+    });
+    if (policy?.enableEmailOtp || ((policy?.enablePhoneOtp ?? true) && phone)) {
+      return mobileError("أكمل التسجيل والتحقق على موقع المنصة ثم سجّل الدخول هنا", 409, "WEB_VERIFICATION_REQUIRED");
+    }
+
     const existing = await prisma.user.findUnique({
       where: { email },
       select: { id: true },
