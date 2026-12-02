@@ -29,6 +29,9 @@ import * as adminAppearance from "@/lib/mobile/routes/admin_appearance";
 import * as adminSettings from "@/lib/mobile/routes/admin_settings";
 import * as adminSearch from "@/lib/mobile/routes/admin_search";
 import * as adminNotifications from "@/lib/mobile/routes/admin_notifications";
+import * as adminPaymentMethods from "@/lib/mobile/routes/admin_payment-methods";
+import * as adminStoreCreate from "@/lib/mobile/routes/admin_store-create";
+import * as adminDefaultProducts from "@/lib/mobile/routes/admin_default-products";
 
 type HandlerModule = {
   GET?: (req: Request, ctx?: any) => Promise<Response>;
@@ -67,6 +70,9 @@ const ROUTE_MAP: Record<string, HandlerModule> = {
   "admin/settings": adminSettings,
   "admin/search": adminSearch,
   "admin/notifications": adminNotifications,
+  "admin/payment-methods": adminPaymentMethods,
+  "admin/store-create": adminStoreCreate,
+  "admin/default-products": adminDefaultProducts,
 };
 
 async function dispatch(
