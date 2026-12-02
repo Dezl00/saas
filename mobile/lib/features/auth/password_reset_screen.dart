@@ -34,7 +34,24 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
     finally { if (mounted) setState(() => _busy = false); }
   }
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('استعادة كلمة المرور')), body: SafeArea(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: Padding(key: ValueKey(_stage), padding: const EdgeInsets.all(24), child: _stage == 2 ? _success(context) : _form(context))))));
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('استعادة كلمة المرور')),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Padding(
+              key: ValueKey(_stage),
+              padding: const EdgeInsets.all(24),
+              child: _stage == 2 ? _success(context) : _form(context),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
   Widget _form(BuildContext context) => ListView(shrinkWrap: true, children: [
     CircleAvatar(radius: 32, backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(Icons.lock_reset_rounded, color: Theme.of(context).colorScheme.primary, size: 30)),
     const SizedBox(height: 20), Text(_stage == 0 ? 'استعادة كلمة المرور' : 'تعيين كلمة مرور جديدة', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),

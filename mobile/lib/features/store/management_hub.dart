@@ -317,7 +317,95 @@ class _StaffPageState extends ConsumerState<_StaffPage>{
   Future<void> _toggle(Map<String,dynamic> account)async{try{await ref.read(apiClientProvider).dio.patch('/store/staff',data:{'id':account['id'],'isActive':account['isActive']!=true});await _load();}catch(_){_notice('تعذر تحديث الموظف');}}
   Future<void> _editAccount(Map<String,dynamic> account)async{final name=TextEditingController(text:account['name']?.toString()??'');final password=TextEditingController();String? roleId=account['roleId']?.toString();final values=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(title:const Text('تعديل حساب الموظف'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'الاسم')),DropdownButtonFormField<String>(value:roleId,decoration:const InputDecoration(labelText:'الدور'),items:_roles.map((r)=>DropdownMenuItem(value:r['id'].toString(),child:Text(r['name']))).toList(),onChanged:(v)=>set(()=>roleId=v)),TextField(controller:password,decoration:const InputDecoration(labelText:'كلمة مرور جديدة (اختياري)'))])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(ctx,{'name':name.text.trim(),'roleId':roleId,'password':password.text}),child:const Text('حفظ'))])));name.dispose();password.dispose();if(values==null)return;try{await ref.read(apiClientProvider).dio.patch('/store/staff',data:{'id':account['id'],...values});await _load();}catch(_){_notice('تعذر تعديل حساب الموظف');}}
   Future<void> _deleteAccount(Map<String,dynamic> account)async{try{await ref.read(apiClientProvider).dio.delete('/store/staff',queryParameters:{'id':account['id']});await _load();}catch(_){_notice('تعذر حذف حساب الموظف');}}
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الموظفون والصلاحيات'),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))],bottom:PreferredSize(preferredSize:const Size.fromHeight(48),child:Row(children:[Expanded(child:TextButton(onPressed:()=>setState(()=>_rolesTab=false),child:const Text('الموظفون'))),Expanded(child:TextButton(onPressed:()=>setState(()=>_rolesTab=true),child:const Text('الأدوار والصلاحيات')))]))),floatingActionButton:widget.canCreate?FloatingActionButton.extended(onPressed:_rolesTab?()=>_editRole():_createAccount,icon:const Icon(Icons.add),label:Text(_rolesTab?'إضافة دور':'إضافة موظف')):null,body:_loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(12),children:_rolesTab?[for(final role in _roles) Card(child:ListTile(title:Text(role['name']??''),subtitle:Text('الصلاحيات المفعلة: ${_permissionCount(role['permissions'])}'),onTap:widget.canUpdate?()=>_editRole(role):null,trailing:widget.canDelete?IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>_deleteRole(role)):null))]:[for(final a in _accounts) Card(child:ListTile(title:Text(a['name']??''),subtitle:Text('@${a['username']??''} • ${a['role']?['name']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Switch(value:a['isActive']==true,onChanged:widget.canUpdate?(_)=>_toggle(a):null),if(widget.canUpdate||widget.canDelete)PopupMenuButton<String>(onSelected:(v){if(v=='edit')_editAccount(a);if(v=='delete')_deleteAccount(a);},itemBuilder:(_)=>[if(widget.canUpdate)const PopupMenuItem(value:'edit',child:Text('تعديل')),if(widget.canDelete)const PopupMenuItem(value:'delete',child:Text('حذف'))])]))]));
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('الموظفون والصلاحيات'),
+      actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(48),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                onPressed: () => setState(() => _rolesTab = false),
+                child: const Text('الموظفون'),
+              ),
+            ),
+            Expanded(
+              child: TextButton(
+                onPressed: () => setState(() => _rolesTab = true),
+                child: const Text('الأدوار والصلاحيات'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+    floatingActionButton: widget.canCreate
+        ? FloatingActionButton.extended(
+            onPressed: _rolesTab ? () => _editRole() : _createAccount,
+            icon: const Icon(Icons.add),
+            label: Text(_rolesTab ? 'إضافة دور' : 'إضافة موظف'),
+          )
+        : null,
+    body: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: _rolesTab
+                  ? [
+                      for (final role in _roles)
+                        Card(
+                          child: ListTile(
+                            title: Text(role['name'] ?? ''),
+                            subtitle: Text('الصلاحيات المفعلة: ${_permissionCount(role['permissions'])}'),
+                            onTap: widget.canUpdate ? () => _editRole(role) : null,
+                            trailing: widget.canDelete
+                                ? IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () => _deleteRole(role),
+                                  )
+                                : null,
+                          ),
+                        ),
+                    ]
+                  : [
+                      for (final account in _accounts)
+                        Card(
+                          child: ListTile(
+                            title: Text(account['name'] ?? ''),
+                            subtitle: Text('@${account['username'] ?? ''} • ${account['role']?['name'] ?? ''}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Switch(
+                                  value: account['isActive'] == true,
+                                  onChanged: widget.canUpdate ? (_) => _toggle(account) : null,
+                                ),
+                                if (widget.canUpdate || widget.canDelete)
+                                  PopupMenuButton<String>(
+                                    onSelected: (value) {
+                                      if (value == 'edit') _editAccount(account);
+                                      if (value == 'delete') _deleteAccount(account);
+                                    },
+                                    itemBuilder: (_) => [
+                                      if (widget.canUpdate)
+                                        const PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                                      if (widget.canDelete)
+                                        const PopupMenuItem(value: 'delete', child: Text('حذف')),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+            ),
+          ),
+  );
   int _permissionCount(dynamic p){if(p is! Map)return 0;var n=0;for(final v in p.values){if(v is Map)n+=v.values.where((x)=>x==true).length;}return n;}
   Future<void> _deleteRole(Map<String,dynamic> r)async{try{await ref.read(apiClientProvider).dio.delete('/store/staff',queryParameters:{'id':r['id'],'entity':'role'});await _load();}catch(_){_notice('تعذر حذف الدور (قد يكون مرتبطًا بموظفين)');}}
 }
