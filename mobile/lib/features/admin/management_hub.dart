@@ -138,7 +138,52 @@ class _AdminSearchPage extends ConsumerStatefulWidget{const _AdminSearchPage();@
 class _AdminSearchPageState extends ConsumerState<_AdminSearchPage>{final _controller=TextEditingController();List<Map<String,dynamic>> _stores=[],_users=[];bool _loading=false;
 @override void dispose(){_controller.dispose();super.dispose();}
 Future<void> _search()async{final q=_controller.text.trim();if(q.length<2)return;setState(()=>_loading=true);try{final r=await ref.read(apiClientProvider).dio.get('/admin/search',queryParameters:{'q':q});_stores=((r.data['data']['stores'] as List?)??[]).map((e)=>Map<String,dynamic>.from(e)).toList();_users=((r.data['data']['users'] as List?)??[]).map((e)=>Map<String,dynamic>.from(e)).toList();}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر البحث')));}if(mounted)setState(()=>_loading=false);}
-@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('بحث الإدارة')),body:Column(children:[Padding(padding:const EdgeInsets.all(12),child:TextField(controller:_controller,decoration:InputDecoration(labelText:'اسم المتجر أو المستخدم أو البريد',suffixIcon:IconButton(onPressed:_search,icon:const Icon(Icons.search))),onSubmitted:(_)=>_search())),if(_loading)const LinearProgressIndicator(),Expanded(child:ListView(children:[const ListTile(title:Text('المتاجر',style:TextStyle(fontWeight:FontWeight.bold))),for(final s in _stores)ListTile(title:Text(s['name']??''),subtitle:Text('${s['subdomain']??''} • ${s['status']??''}'),trailing:IconButton(icon:const Icon(Icons.login),onPressed:()=>ref.read(authProvider.notifier).impersonateStore(s['id']))),const ListTile(title:Text('المستخدمون',style:TextStyle(fontWeight:FontWeight.bold))),for(final u in _users)ListTile(title:Text(u['name']??''),subtitle:Text('${u['email']??''} • ${u['status']??''}'))]))]));}
+@override
+Widget build(BuildContext context) => Scaffold(
+  appBar: AppBar(title: const Text('بحث الإدارة')),
+  body: Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: TextField(
+          controller: _controller,
+          decoration: InputDecoration(
+            labelText: 'اسم المتجر أو المستخدم أو البريد',
+            suffixIcon: IconButton(onPressed: _search, icon: const Icon(Icons.search)),
+          ),
+          onSubmitted: (_) => _search(),
+        ),
+      ),
+      if (_loading) const LinearProgressIndicator(),
+      Expanded(
+        child: ListView(
+          children: [
+            const ListTile(
+              title: Text('المتاجر', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            for (final store in _stores)
+              ListTile(
+                title: Text(store['name'] ?? ''),
+                subtitle: Text('${store['subdomain'] ?? ''} • ${store['status'] ?? ''}'),
+                trailing: IconButton(
+                  icon: const Icon(Icons.login),
+                  onPressed: () => ref.read(authProvider.notifier).impersonateStore(store['id']),
+                ),
+              ),
+            const ListTile(
+              title: Text('المستخدمون', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            for (final user in _users)
+              ListTile(
+                title: Text(user['name'] ?? ''),
+                subtitle: Text('${user['email'] ?? ''} • ${user['status'] ?? ''}'),
+              ),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
 }
 
 class _AdminSettingsPage extends ConsumerStatefulWidget{final bool appearance;const _AdminSettingsPage({required this.appearance});@override ConsumerState<_AdminSettingsPage> createState()=>_AdminSettingsPageState();}
