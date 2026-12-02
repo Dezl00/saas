@@ -9,6 +9,7 @@ on:
         default: "https://almenu.pro"
   push:
     branches:
+      - feat/mobile-store-management
       - main
     paths:
       - "mobile/**"
