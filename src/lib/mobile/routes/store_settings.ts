@@ -34,10 +34,32 @@ export async function GET(request: Request) {
       currency: true,
       primaryColor: true,
       whatsappNumber: true,
+      facebookUrl: true,
+      instagramUrl: true,
+      twitterUrl: true,
+      tiktokUrl: true,
+      snapchatUrl: true,
+      showFacebook: true,
+      showInstagram: true,
+      showTwitter: true,
+      showTiktok: true,
+      showSnapchat: true,
       enableWhatsappOrders: true,
       enablePushPopup: true,
       fontFamily: true,
       theme: true,
+      enableLandingPage: true,
+      landingHeroTitle: true,
+      landingHeroDescription: true,
+      landingHeroImage: true,
+      landingHeroOverlayOpacity: true,
+      mapLatitude: true,
+      mapLongitude: true,
+      workingHours: true,
+      showWatermark: true,
+      enableCustomCopyright: true,
+      customCopyrightName: true,
+      customCopyrightUrl: true,
       showBanners: true,
       showHero: true,
       showDefaultProducts: true,
@@ -79,9 +101,21 @@ export async function PATCH(request: Request) {
     "currency",
     "primaryColor",
     "whatsappNumber",
+    "facebookUrl",
+    "instagramUrl",
+    "twitterUrl",
+    "tiktokUrl",
+    "snapchatUrl",
     "fontFamily",
     "theme",
     "governorateLabel",
+    "landingHeroTitle",
+    "landingHeroDescription",
+    "landingHeroImage",
+    "mapLatitude",
+    "mapLongitude",
+    "customCopyrightName",
+    "customCopyrightUrl",
   ];
   for (const key of allowedStrings) {
     if (body[key] !== undefined) {
@@ -98,11 +132,29 @@ export async function PATCH(request: Request) {
     "hideProductDescription",
     "hideProductAddButton",
     "showFloatingIcons",
+    "showFacebook",
+    "showInstagram",
+    "showTwitter",
+    "showTiktok",
+    "showSnapchat",
+    "enableLandingPage",
+    "showWatermark",
+    "enableCustomCopyright",
   ];
   for (const key of allowedBooleans) {
     if (body[key] !== undefined) {
       data[key] = !!body[key];
     }
+  }
+
+  if (body.workingHours !== undefined) {
+    if (body.workingHours === null || typeof body.workingHours === "object") data.workingHours = body.workingHours;
+    else return mobileError("مواعيد العمل غير صالحة", 400);
+  }
+  if (body.landingHeroOverlayOpacity !== undefined) {
+    const opacity = Number(body.landingHeroOverlayOpacity);
+    if (!Number.isInteger(opacity) || opacity < 0 || opacity > 100) return mobileError("شفافية صورة الواجهة يجب أن تكون بين 0 و100", 400);
+    data.landingHeroOverlayOpacity = opacity;
   }
 
   if (body.subdomain !== undefined) {
