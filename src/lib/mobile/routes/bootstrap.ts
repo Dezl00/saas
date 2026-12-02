@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const { user } = authResult;
 
   try {
-    const [platformSetting, store] = await Promise.all([
+    const [platformSetting, store, userRecord] = await Promise.all([
       prisma.platformSetting.findUnique({
         where: { id: "1" },
         select: {
@@ -60,12 +60,13 @@ export async function GET(request: Request) {
             },
           })
         : Promise.resolve(null),
+      prisma.user.findUnique({ where: { id: user.id }, select: { onboardingStep: true } }),
     ]);
 
     // ETag check to avoid redundant payload transfer
     const etagSource = `${user.id}:${user.role}:${user.storeId || "none"}:${
       platformSetting?.updatedAt?.toISOString() || "0"
-    }:${store?.updatedAt?.toISOString() || "0"}`;
+    }:${store?.updatedAt?.toISOString() || "0"}:${userRecord?.onboardingStep ?? 4}`;
     const etag = `"${Buffer.from(etagSource).toString("base64url")}"`;
 
     if (request.headers.get("if-none-match") === etag) {
@@ -101,6 +102,7 @@ export async function GET(request: Request) {
           storeId: user.storeId,
           staffId: user.staffId,
           impersonatingStoreId: user.impersonatingStoreId,
+          onboardingStep: userRecord?.onboardingStep ?? 4,
           permissions,
         },
         platform: {

@@ -91,6 +91,11 @@ export async function PATCH(request: Request) {
   });
 
   const data: Record<string, unknown> = {};
+  for (const key of ["name", "currency", "fontFamily", "theme"] as const) {
+    if (body[key] !== undefined && !String(body[key] ?? "").trim()) {
+      return mobileError(`حقل ${key} لا يمكن أن يكون فارغًا`, 400);
+    }
+  }
   const allowedStrings = [
     "name",
     "description",

@@ -36,21 +36,23 @@ class _StorePushCampaignsPageState extends ConsumerState<StorePushCampaignsPage>
     final title = TextEditingController();
     final body = TextEditingController();
     final link = TextEditingController();
+    final image = TextEditingController();
     final values = await showDialog<List<String>>(context: context, builder: (context) => AlertDialog(
       title: const Text('إرسال إشعار'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: title, maxLength: 80, decoration: const InputDecoration(labelText: 'العنوان')),
         TextField(controller: body, maxLength: 240, maxLines: 3, decoration: const InputDecoration(labelText: 'نص الإشعار')),
         TextField(controller: link, decoration: const InputDecoration(labelText: 'رابط عند الضغط (اختياري)')),
+        TextField(controller: image, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'رابط الصورة (اختياري)')),
         Align(alignment: Alignment.centerRight, child: Text('سيصل إلى $_subscribers مشترك')),
       ])),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, [title.text.trim(), body.text.trim(), link.text.trim()]), child: const Text('إرسال'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, [title.text.trim(), body.text.trim(), link.text.trim(), image.text.trim()]), child: const Text('إرسال'))],
     ));
-    title.dispose(); body.dispose(); link.dispose();
+    title.dispose(); body.dispose(); link.dispose(); image.dispose();
     if (values == null) return;
     if (values[0].isEmpty || values[1].isEmpty) { _notice('أدخل عنوان الإشعار ونصه'); return; }
     try {
-      await ref.read(apiClientProvider).dio.post('/store/push-notifications', data: {'title': values[0], 'body': values[1], if (values[2].isNotEmpty) 'link': values[2]});
+      await ref.read(apiClientProvider).dio.post('/store/push-notifications', data: {'title': values[0], 'body': values[1], if (values[2].isNotEmpty) 'link': values[2], if (values[3].isNotEmpty) 'image': values[3]});
       _notice('تم إرسال الإشعار');
       await _load();
     } on DioException catch (e) { _notice(e.response?.data?['error']?.toString() ?? 'تعذر إرسال الإشعار'); }
