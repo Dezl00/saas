@@ -89,24 +89,15 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppPalette.surface200)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _tab,
-          onTap: (i) => setState(() => _tab = i),
-          items: const [
-            BottomNavigationBarItem(
-                icon: Icon(Icons.dashboard_outlined), label: 'الرئيسية'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.store_outlined), label: 'المتاجر'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.receipt_long_outlined), label: 'المدفوعات'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.tune_outlined), label: 'الإدارة'),
-          ],
-        ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.store_outlined), selectedIcon: Icon(Icons.store_rounded), label: 'المتاجر'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'المدفوعات'),
+          NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune_rounded), label: 'الإدارة'),
+        ],
       ),
     );
   }

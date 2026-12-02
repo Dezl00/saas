@@ -223,31 +223,32 @@ class _StoreShellState extends ConsumerState<StoreShell> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppPalette.surface200)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: visibleTabs.indexOf(activeTab),
-          onTap: (i) => setState(() => _tab = visibleTabs[i]),
-          items: [
-            for (final tab in visibleTabs)
-              BottomNavigationBarItem(
-                icon: Icon(switch (tab) {
-                  0 => Icons.home_outlined,
-                  1 => Icons.shopping_bag_outlined,
-                  2 => Icons.restaurant_menu_outlined,
-                  _ => Icons.settings_outlined,
-                }),
-                label: switch (tab) {
-                  0 => 'الرئيسية',
-                  1 => 'الطلبات',
-                  2 => 'المنتجات',
-                  _ => 'الإدارة',
-                },
-              ),
-          ],
-        ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: visibleTabs.indexOf(activeTab),
+        onDestinationSelected: (i) => setState(() => _tab = visibleTabs[i]),
+        destinations: [
+          for (final tab in visibleTabs)
+            NavigationDestination(
+              icon: Icon(switch (tab) {
+                0 => Icons.home_outlined,
+                1 => Icons.shopping_bag_outlined,
+                2 => Icons.restaurant_menu_outlined,
+                _ => Icons.tune_outlined,
+              }),
+              selectedIcon: Icon(switch (tab) {
+                0 => Icons.home_rounded,
+                1 => Icons.shopping_bag_rounded,
+                2 => Icons.restaurant_menu_rounded,
+                _ => Icons.tune_rounded,
+              }),
+              label: switch (tab) {
+                0 => 'الرئيسية',
+                1 => 'الطلبات',
+                2 => 'المنتجات',
+                _ => 'الإدارة',
+              },
+            ),
+        ],
       ),
     );
   }
