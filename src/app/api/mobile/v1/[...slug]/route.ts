@@ -36,6 +36,7 @@ import * as adminNotifications from "@/lib/mobile/routes/admin_notifications";
 import * as adminPaymentMethods from "@/lib/mobile/routes/admin_payment-methods";
 import * as adminStoreCreate from "@/lib/mobile/routes/admin_store-create";
 import * as adminDefaultProducts from "@/lib/mobile/routes/admin_default-products";
+import * as aiMenuScan from "@/lib/mobile/routes/ai_menu-scan";
 
 type HandlerModule = {
   GET?: (req: Request, ctx?: any) => Promise<Response>;
@@ -81,6 +82,7 @@ const ROUTE_MAP: Record<string, HandlerModule> = {
   "admin/payment-methods": adminPaymentMethods,
   "admin/store-create": adminStoreCreate,
   "admin/default-products": adminDefaultProducts,
+  "menu/ai-scan": aiMenuScan,
 };
 
 async function dispatch(

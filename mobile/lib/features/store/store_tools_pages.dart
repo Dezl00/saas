@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_provider.dart';
+import '../../core/widgets/image_upload_field.dart';
 
 class StorePushCampaignsPage extends ConsumerStatefulWidget {
   const StorePushCampaignsPage({super.key});
@@ -43,7 +44,7 @@ class _StorePushCampaignsPageState extends ConsumerState<StorePushCampaignsPage>
         TextField(controller: title, maxLength: 80, decoration: const InputDecoration(labelText: 'العنوان')),
         TextField(controller: body, maxLength: 240, maxLines: 3, decoration: const InputDecoration(labelText: 'نص الإشعار')),
         TextField(controller: link, decoration: const InputDecoration(labelText: 'رابط عند الضغط (اختياري)')),
-        TextField(controller: image, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'رابط الصورة (اختياري)')),
+        ImageUploadField(controller: image, label: 'صورة الإشعار (اختياري)'),
         Align(alignment: Alignment.centerRight, child: Text('سيصل إلى $_subscribers مشترك')),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, [title.text.trim(), body.text.trim(), link.text.trim(), image.text.trim()]), child: const Text('إرسال'))],
