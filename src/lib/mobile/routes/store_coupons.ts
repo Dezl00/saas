@@ -90,15 +90,42 @@ export async function PATCH(request: Request) {
   if (!id) return mobileError("معرف الكوبون مطلوب", 400);
 
   const data: Record<string, unknown> = {};
+  if (body?.code !== undefined) {
+    const code = String(body.code).trim().toUpperCase();
+    if (!code) return mobileError("كود الكوبون مطلوب", 400);
+    data.code = code;
+  }
+  if (body?.type !== undefined) {
+    if (body.type !== "FIXED" && body.type !== "PERCENTAGE") {
+      return mobileError("نوع الخصم غير صالح", 400);
+    }
+    data.type = body.type;
+  }
   if (body?.isActive !== undefined) data.isActive = !!body.isActive;
-  if (body?.value !== undefined) data.value = Number(body.value);
-  if (body?.usageLimit !== undefined) data.usageLimit = body.usageLimit;
+  if (body?.value !== undefined) {
+    const value = Number(body.value);
+    if (!Number.isFinite(value) || value <= 0) return mobileError("قيمة الخصم غير صالحة", 400);
+    data.value = value;
+  }
+  if (body?.minOrder !== undefined) data.minOrder = body.minOrder === "" || body.minOrder === null ? null : Number(body.minOrder);
+  if (body?.maxDiscount !== undefined) data.maxDiscount = body.maxDiscount === "" || body.maxDiscount === null ? null : Number(body.maxDiscount);
+  if (body?.usageLimit !== undefined) data.usageLimit = body.usageLimit === "" || body.usageLimit === null ? null : Number(body.usageLimit);
+  if (body?.expiresAt !== undefined) {
+    const date = body.expiresAt ? new Date(String(body.expiresAt)) : null;
+    if (date && Number.isNaN(date.getTime())) return mobileError("تاريخ الانتهاء غير صالح", 400);
+    data.expiresAt = date;
+  }
 
-  const updated = await prisma.coupon.updateMany({
-    where: { id, storeId: authResult.storeId },
-    data,
-  });
-  if (updated.count === 0) return mobileError("الكوبون غير موجود", 404);
+  try {
+    const updated = await prisma.coupon.updateMany({
+      where: { id, storeId: authResult.storeId },
+      data,
+    });
+    if (updated.count === 0) return mobileError("الكوبون غير موجود", 404);
+  } catch (error: any) {
+    if (error?.code === "P2002") return mobileError("كود الكوبون مستخدم مسبقاً", 409);
+    return mobileError("تعذر تحديث الكوبون", 500);
+  }
 
   return mobileOk({ id, ...data });
 }
