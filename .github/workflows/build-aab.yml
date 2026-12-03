@@ -56,6 +56,29 @@ jobs:
               open(p, "w", encoding="utf-8").write(s)
           '
 
+      - name: Fix file_picker Kotlin compilation on AGP 9
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle_file = Path("android/build.gradle.kts")
+          source = gradle_file.read_text(encoding="utf-8")
+          if 'name == "file_picker"' not in source:
+              source += """
+          subprojects {
+              if (name == "file_picker") {
+                  pluginManager.apply("org.jetbrains.kotlin.android")
+                  tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+                      compilerOptions {
+                          jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+                      }
+                  }
+              }
+          }
+          """
+              gradle_file.write_text(source, encoding="utf-8")
+          PY
+
       - name: Configure release keystore and signing
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
