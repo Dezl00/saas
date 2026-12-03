@@ -280,7 +280,6 @@ class _StoreResourcePageState extends ConsumerState<_StoreResourcePage> {
       final uri = await FilePicker.saveFile(
         fileName: 'menu_${DateTime.now().millisecondsSinceEpoch}.xlsx',
         bytes: bytes,
-        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       );
       if (uri != null) _notice('تم حفظ ملف المنيو');
     } on DioException catch (e) {
@@ -292,10 +291,17 @@ class _StoreResourcePageState extends ConsumerState<_StoreResourcePage> {
 
   Future<void> _importMenu() async {
     try {
-      final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['xlsx']);
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['xlsx'],
+        withData: true,
+      );
+      final file = result?.files.single;
       if (file == null) return;
+      final bytes = file.bytes;
+      if (bytes == null) throw StateError('تعذر قراءة الملف المختار');
       final form = FormData.fromMap({
-        'file': MultipartFile.fromBytes(await file.readAsBytes(), filename: file.name),
+        'file': MultipartFile.fromBytes(bytes, filename: file.name),
       });
       final previewResponse = await ref.read(apiClientProvider).dio.post(
         '/store/menu-import/preview',
