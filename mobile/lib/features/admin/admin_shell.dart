@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import '../auth/auth_provider.dart';
+import 'management_hub.dart';
 
 class AdminShell extends ConsumerStatefulWidget {
   const AdminShell({super.key});
@@ -84,28 +85,19 @@ class _AdminShellState extends ConsumerState<AdminShell> {
             _buildOverview(),
             _buildStoresTab(),
             _buildPaymentsTab(),
-            _buildAdminSettingsTab(),
+            const AdminManagementHub(),
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppPalette.surface200)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _tab,
-          onTap: (i) => setState(() => _tab = i),
-          items: const [
-            BottomNavigationBarItem(
-                icon: Icon(Icons.dashboard_outlined), label: 'الرئيسية'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.store_outlined), label: 'المتاجر'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.receipt_long_outlined), label: 'المدفوعات'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.settings_outlined), label: 'المنصة'),
-          ],
-        ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.store_outlined), selectedIcon: Icon(Icons.store_rounded), label: 'المتاجر'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'المدفوعات'),
+          NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune_rounded), label: 'الإدارة'),
+        ],
       ),
     );
   }
@@ -185,11 +177,53 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                 child: const Text('دخول',
                     style: TextStyle(color: Colors.white, fontSize: 12)),
               ),
+              PopupMenuButton<String>(
+                tooltip: 'إجراءات المتجر',
+                onSelected: (action) {
+                  if (action == 'status') _toggleStoreStatus(store);
+                  if (action == 'plan') _assignStorePlan(store);
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'status', child: Text(store['status'] == 'ACTIVE' ? 'إيقاف المتجر' : 'تفعيل المتجر')),
+                  const PopupMenuItem(value: 'plan', child: Text('تعيين باقة')),
+                ],
+              ),
             ],
           ),
         );
       },
     );
+  }
+
+  Future<void> _toggleStoreStatus(Map<String, dynamic> store) async {
+    try {
+      await ref.read(apiClientProvider).dio.patch('/admin/stores', data: {
+        'id': store['id'],
+        'status': store['status'] == 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE',
+      });
+      await _refresh();
+    } on DioException {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تحديث حالة المتجر')));
+    }
+  }
+
+  Future<void> _assignStorePlan(Map<String, dynamic> store) async {
+    try {
+      final response = await ref.read(apiClientProvider).dio.get('/admin/plans');
+      final plans = (response.data['data']['plans'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+      if (plans.isEmpty || !mounted) return;
+      String? selected = plans.first['id']?.toString();
+      final planId = await showDialog<String>(context: context, builder: (context) => StatefulBuilder(builder: (context, setDialog) => AlertDialog(
+        title: const Text('تعيين باقة'),
+        content: DropdownButtonFormField<String>(value: selected, items: plans.map((p) => DropdownMenuItem(value: p['id'].toString(), child: Text('${p['name']} • ${p['price']}'))).toList(), onChanged: (value) => setDialog(() => selected = value)),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, selected), child: const Text('تعيين'))],
+      )));
+      if (planId == null) return;
+      await ref.read(apiClientProvider).dio.patch('/admin/stores', data: {'id': store['id'], 'planId': planId});
+      await _refresh();
+    } on DioException {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تعيين الباقة')));
+    }
   }
 
   Widget _buildPaymentsTab() {
@@ -246,21 +280,4 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     );
   }
 
-  Widget _buildAdminSettingsTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        FlatPressButton(
-          backgroundColor: AppPalette.error50,
-          borderColor: AppPalette.error600.withValues(alpha: 0.25),
-          onTap: () => ref.read(authProvider.notifier).logout(),
-          child: const Center(
-            child: Text('تسجيل الخروج',
-                style: TextStyle(
-                    color: AppPalette.error600, fontWeight: FontWeight.w600)),
-          ),
-        ),
-      ],
-    );
-  }
 }

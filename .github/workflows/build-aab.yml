@@ -9,6 +9,7 @@ on:
         default: "https://almenu.pro"
   push:
     branches:
+      - feat/mobile-store-management
       - main
     paths:
       - "mobile/**"
@@ -25,11 +26,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "21"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -55,6 +56,29 @@ jobs:
               open(p, "w", encoding="utf-8").write(s)
           '
 
+      - name: Fix file_picker Kotlin compilation on AGP 9
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle_file = Path("android/build.gradle.kts")
+          source = gradle_file.read_text(encoding="utf-8")
+          if 'name == "file_picker"' not in source:
+              source += """
+          subprojects {
+              if (name == "file_picker") {
+                  pluginManager.apply("org.jetbrains.kotlin.android")
+                  tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+                      compilerOptions {
+                          jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+                      }
+                  }
+              }
+          }
+          """
+              gradle_file.write_text(source, encoding="utf-8")
+          PY
+
       - name: Configure release keystore and signing
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -62,32 +86,16 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "Using existing release keystore from GitHub Secrets..."
-            echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
-            K_PASS="$KEYSTORE_PASS"
-            K_ALIAS="$KEY_ALIAS"
-            K_KEYPASS="$KEY_PASS"
-          else
-            echo "Generating new release upload keystore..."
-            K_PASS="AlmenuRelease2026!"
-            K_ALIAS="upload"
-            K_KEYPASS="AlmenuRelease2026!"
-            keytool -genkey -v \
-              -keystore android/app/upload-keystore.jks \
-              -storetype JKS \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -alias "$K_ALIAS" \
-              -storepass "$K_PASS" \
-              -keypass "$K_KEYPASS" \
-              -dname "CN=Almenu, OU=Mobile, O=Almenu, L=Cairo, ST=Cairo, C=EG"
-            mkdir -p ../keystore-backup
-            cp android/app/upload-keystore.jks ../keystore-backup/upload-keystore.jks
-            base64 -w 0 android/app/upload-keystore.jks > ../keystore-backup/ANDROID_KEYSTORE_BASE64.txt
-            printf "ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_KEY_PASSWORD=%s\n" "$K_PASS" "$K_ALIAS" "$K_KEYPASS" > ../keystore-backup/SECRETS_INFO.txt
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Release signing secrets are incomplete. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD."
+            exit 1
           fi
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+          keytool -list -keystore android/app/upload-keystore.jks -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" >/dev/null
+          K_PASS="$KEYSTORE_PASS"
+          K_ALIAS="$KEY_ALIAS"
+          K_KEYPASS="$KEY_PASS"
 
           printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n" "$K_PASS" "$K_KEYPASS" "$K_ALIAS" > android/key.properties
 
@@ -132,12 +140,4 @@ jobs:
           name: almenu-release-aab
           path: mobile/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload Keystore Backup (if generated)
-        uses: actions/upload-artifact@v4
-        with:
-          name: almenu-upload-keystore-SAVE-THIS
-          path: keystore-backup/
-          if-no-files-found: ignore
           retention-days: 30

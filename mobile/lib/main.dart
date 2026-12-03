@@ -6,6 +6,7 @@ import 'features/auth/auth_provider.dart';
 import 'features/auth/login_screen.dart';
 import 'features/store/store_shell.dart';
 import 'features/admin/admin_shell.dart';
+import 'features/store/onboarding_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +49,13 @@ class AlmenuApp extends ConsumerWidget {
 
     if (state.role == 'ADMIN' && state.impersonatingStoreId == null) {
       return const AdminShell();
+    }
+
+    final onboardingStep = int.tryParse(
+          state.bootstrap?['user']?['onboardingStep']?.toString() ?? '',
+        ) ?? 4;
+    if (state.role == 'OWNER' && onboardingStep < 4) {
+      return StoreOnboardingScreen(key: ValueKey('onboarding-$onboardingStep'), initialStep: onboardingStep);
     }
 
     return StoreShell(key: ValueKey(state.storeId));

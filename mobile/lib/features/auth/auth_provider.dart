@@ -1,4 +1,3 @@
-import 'package:url_launcher/url_launcher.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
@@ -18,6 +17,8 @@ class AuthState {
   final String? role;
   final String? storeId;
   final String? impersonatingStoreId;
+  final bool requiresVerification;
+  final String? verificationEmail;
   final AppPalette palette;
   final Map<String, dynamic>? bootstrap;
 
@@ -29,6 +30,8 @@ class AuthState {
     this.role,
     this.storeId,
     this.impersonatingStoreId,
+    this.requiresVerification = false,
+    this.verificationEmail,
     this.palette = const AppPalette(),
     this.bootstrap,
   });
@@ -41,6 +44,9 @@ class AuthState {
     String? role,
     String? storeId,
     String? impersonatingStoreId,
+    bool? requiresVerification,
+    String? verificationEmail,
+    bool clearVerification = false,
     AppPalette? palette,
     Map<String, dynamic>? bootstrap,
   }) {
@@ -52,6 +58,8 @@ class AuthState {
       role: role ?? this.role,
       storeId: storeId ?? this.storeId,
       impersonatingStoreId: impersonatingStoreId ?? this.impersonatingStoreId,
+      requiresVerification: clearVerification ? false : (requiresVerification ?? this.requiresVerification),
+      verificationEmail: clearVerification ? null : (verificationEmail ?? this.verificationEmail),
       palette: palette ?? this.palette,
       bootstrap: bootstrap ?? this.bootstrap,
     );
@@ -65,6 +73,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   AuthNotifier(this.api, this.sync) : super(const AuthState()) {
     _init();
   }
+
+  void clearPendingRegistration() => state = state.copyWith(clearVerification: true, error: null);
 
   Future<void> _init() async {
     final token = await api.getAccessToken();
@@ -198,27 +208,52 @@ class AuthNotifier extends StateNotifier<AuthState> {
         'phone': phone,
       });
       final data = res.data['data'];
+      if (data['needsVerification'] == true) {
+        state = state.copyWith(
+          loading: false,
+          requiresVerification: true,
+          verificationEmail: data['email']?.toString(),
+        );
+        return false;
+      }
       await api.saveTokens(data['accessToken'], data['refreshToken']);
       if (await refreshBootstrap()) return true;
       state = state.copyWith(
           loading: false, error: 'تعذر تحميل الحساب. حاول مجدداً');
       return false;
     } on DioException catch (e) {
-      if (e.response?.data is Map &&
-          e.response?.data['code'] == 'WEB_VERIFICATION_REQUIRED') {
-        try {
-          await launchUrl(Uri.parse(ApiClient.baseUrl).resolve('/register'),
-              mode: LaunchMode.externalApplication);
-        } catch (_) {
-          // The server also provides instructions for browser registration.
-        }
-      }
       state = state.copyWith(
           loading: false, error: _extractDioError(e, 'فشل إنشاء الحساب'));
       return false;
     } catch (_) {
       state = state.copyWith(
           loading: false, error: 'حدث خطأ غير متوقع أثناء إنشاء الحساب');
+      return false;
+    }
+  }
+
+  Future<bool> verifyRegistration(String email, String otpCode) async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      final res = await api.dio.post('/auth/register/verify', data: {'email': email, 'otpCode': otpCode});
+      final data = res.data['data'];
+      await api.saveTokens(data['accessToken'], data['refreshToken']);
+      if (await refreshBootstrap()) return true;
+      state = state.copyWith(loading: false, error: 'تم التحقق لكن تعذر تحميل الحساب');
+      return false;
+    } on DioException catch (e) {
+      state = state.copyWith(loading: false, error: _extractDioError(e, 'تعذر التحقق من الكود'));
+      return false;
+    }
+  }
+
+  Future<bool> resendRegistrationCode(String email) async {
+    try {
+      await api.dio.post('/auth/register/resend', data: {'email': email});
+      state = state.copyWith(error: null);
+      return true;
+    } on DioException catch (e) {
+      state = state.copyWith(error: _extractDioError(e, 'تعذر إعادة إرسال الكود'));
       return false;
     }
   }

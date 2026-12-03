@@ -52,6 +52,7 @@ export async function POST(request: Request) {
         phone: body?.phone ? String(body.phone) : null,
         whatsappNumber: body?.whatsappNumber ? String(body.whatsappNumber) : null,
         mapUrl: body?.mapUrl ? String(body.mapUrl) : null,
+        workingHours: body?.workingHours ? String(body.workingHours) : null,
         isActive: body?.isActive !== undefined ? !!body.isActive : true,
       },
       select: {
@@ -61,6 +62,8 @@ export async function POST(request: Request) {
         phone: true,
         whatsappNumber: true,
         isActive: true,
+        workingHours: true,
+        mapUrl: true,
         updatedAt: true,
       },
     }),
@@ -88,6 +91,7 @@ export async function PATCH(request: Request) {
   if (body?.phone !== undefined) data.phone = body.phone || null;
   if (body?.whatsappNumber !== undefined) data.whatsappNumber = body.whatsappNumber || null;
   if (body?.mapUrl !== undefined) data.mapUrl = body.mapUrl || null;
+  if (body?.workingHours !== undefined) data.workingHours = body.workingHours || null;
   if (body?.isActive !== undefined) data.isActive = !!body.isActive;
 
   const updated = await prisma.branch.updateMany({

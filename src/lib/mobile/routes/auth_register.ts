@@ -4,6 +4,9 @@ import { registerSchema } from "@/lib/validations";
 import { createUserWithStore } from "@/app/(auth)/actions";
 import { issueMobileTokenPair } from "@/lib/mobile/jwt";
 import { mobileError, mobileOk } from "@/lib/mobile/auth";
+import { randomInt } from "node:crypto";
+import bcrypt from "bcryptjs";
+import { sendOTP } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -30,16 +33,28 @@ export async function POST(request: Request) {
       where: { id: "1" },
       select: { enableEmailOtp: true, enablePhoneOtp: true },
     });
-    if (policy?.enableEmailOtp || ((policy?.enablePhoneOtp ?? true) && phone)) {
-      return mobileError("أكمل التسجيل والتحقق على موقع المنصة ثم سجّل الدخول هنا", 409, "WEB_VERIFICATION_REQUIRED");
-    }
-
     const existing = await prisma.user.findUnique({
       where: { email },
       select: { id: true },
     });
     if (existing) {
       return mobileError("البريد الإلكتروني مستخدم بالفعل", 409, "EMAIL_EXISTS");
+    }
+
+    if (policy?.enableEmailOtp) {
+      const emailLimit = await checkRateLimit({ key: `mobile_register_email:${email}`, limit: 3, windowMs: 5 * 60 * 1000 });
+      if (!emailLimit.success) return mobileError("محاولات كثيرة. يرجى الانتظار قبل المحاولة مرة أخرى.", 429, "RATE_LIMITED");
+      const otpCode = String(randomInt(100000, 1000000));
+      const user = await prisma.user.create({ data: { name, email, password: await bcrypt.hash(password, 10), phone, role: "OWNER", isVerified: false, otpCode, otpExpiry: new Date(Date.now() + 15 * 60 * 1000) } });
+      if (!(await sendOTP(email, otpCode))) {
+        await prisma.user.delete({ where: { id: user.id } });
+        return mobileError("تعذر إرسال كود التحقق، حاول مرة أخرى", 503, "OTP_SEND_FAILED");
+      }
+      return mobileOk({ needsVerification: true, email }, 202);
+    }
+
+    if ((policy?.enablePhoneOtp ?? true) && phone) {
+      return mobileError("تحقق الهاتف يحتاج تفعيل رقمك عبر صفحة التسجيل", 409, "PHONE_VERIFICATION_REQUIRED");
     }
 
     const user = await createUserWithStore({ name, email, password, phone }, true, null);

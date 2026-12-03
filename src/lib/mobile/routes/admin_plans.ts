@@ -69,6 +69,7 @@ export async function PATCH(request: Request) {
   if (body?.durationDays !== undefined) data.durationDays = Number(body.durationDays);
   if (body?.isActive !== undefined) data.isActive = !!body.isActive;
   if (body?.features !== undefined) data.features = body.features;
+  if (typeof body?.sortOrder === "number") data.sortOrder = body.sortOrder;
 
   const plan = await prisma.plan.update({
     where: { id },

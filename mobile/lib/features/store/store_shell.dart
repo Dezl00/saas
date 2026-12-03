@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/flat_widgets.dart';
 import '../auth/auth_provider.dart';
+import 'management_hub.dart';
 
 class StoreShell extends ConsumerStatefulWidget {
   const StoreShell({super.key});
@@ -23,6 +24,7 @@ class _StoreShellState extends ConsumerState<StoreShell> {
   Map<String, dynamic>? _dashboard;
   List<dynamic> _orders = [];
   List<dynamic> _items = [];
+  String _orderStatus = 'ALL';
 
   @override
   void initState() {
@@ -172,6 +174,13 @@ class _StoreShellState extends ConsumerState<StoreShell> {
     final auth = ref.watch(authProvider);
     final store = auth.bootstrap?['store'] as Map<String, dynamic>?;
     final isImpersonating = auth.impersonatingStoreId != null;
+    final visibleTabs = <int>[
+      if (_allowed('dashboard', 'view')) 0,
+      if (_allowed('orders', 'view')) 1,
+      if (_allowed('catalog', 'view')) 2,
+      3,
+    ];
+    final activeTab = visibleTabs.contains(_tab) ? _tab : visibleTabs.first;
 
     return Scaffold(
       appBar: AppBar(
@@ -205,33 +214,41 @@ class _StoreShellState extends ConsumerState<StoreShell> {
       body: RefreshIndicator(
         onRefresh: _syncInBackground,
         child: IndexedStack(
-          index: _tab,
+          index: activeTab,
           children: [
             _buildHomeTab(),
             _buildOrdersTab(),
             _buildCatalogTab(),
-            _buildSettingsTab(),
+            const StoreManagementHub(),
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppPalette.surface200)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _tab,
-          onTap: (i) => setState(() => _tab = i),
-          items: const [
-            BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined), label: 'الرئيسية'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.shopping_bag_outlined), label: 'الطلبات'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.restaurant_menu_outlined), label: 'المنتجات'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.settings_outlined), label: 'المزيد'),
-          ],
-        ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: visibleTabs.indexOf(activeTab),
+        onDestinationSelected: (i) => setState(() => _tab = visibleTabs[i]),
+        destinations: [
+          for (final tab in visibleTabs)
+            NavigationDestination(
+              icon: Icon(switch (tab) {
+                0 => Icons.home_outlined,
+                1 => Icons.shopping_bag_outlined,
+                2 => Icons.restaurant_menu_outlined,
+                _ => Icons.tune_outlined,
+              }),
+              selectedIcon: Icon(switch (tab) {
+                0 => Icons.home_rounded,
+                1 => Icons.shopping_bag_rounded,
+                2 => Icons.restaurant_menu_rounded,
+                _ => Icons.tune_rounded,
+              }),
+              label: switch (tab) {
+                0 => 'الرئيسية',
+                1 => 'الطلبات',
+                2 => 'المنتجات',
+                _ => 'الإدارة',
+              },
+            ),
+        ],
       ),
     );
   }
@@ -259,6 +276,18 @@ class _StoreShellState extends ConsumerState<StoreShell> {
                 Icons.restaurant_menu_outlined),
           ],
         ),
+        const SizedBox(height: 18),
+        const Text('أحدث الطلبات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        for (final order in (_dashboard?['recentOrders'] as List? ?? const []))
+          Card(
+            child: ListTile(
+              title: Text('#${order['orderNumber']} • ${order['customerName'] ?? ''}'),
+              subtitle: Text('${order['total'] ?? 0} • ${order['status'] ?? ''}'),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => _showOrderDetails(order),
+            ),
+          ),
       ],
     );
   }
@@ -289,52 +318,62 @@ class _StoreShellState extends ConsumerState<StoreShell> {
   }
 
   Widget _buildOrdersTab() {
-    if (_orders.isEmpty) {
-      return const Center(child: Text('لا توجد طلبات مسجلة محلياً'));
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: _orders.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, idx) {
-        final order = _orders[idx];
-        return FlatCard(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '#${order['orderNumber']} - ${order['customerName']}',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 15),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${order['total']} • ${order['status']}',
-                      style: const TextStyle(
-                          color: AppPalette.surface500, fontSize: 13),
-                    ),
-                  ],
-                ),
+    final orders = _orderStatus == 'ALL'
+        ? _orders
+        : _orders.where((o) => o['status'] == _orderStatus).toList();
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        child: DropdownButtonFormField<String>(
+          value: _orderStatus,
+          decoration: const InputDecoration(labelText: 'تصفية حسب الحالة'),
+          items: const [
+            DropdownMenuItem(value: 'ALL', child: Text('كل الطلبات')),
+            DropdownMenuItem(value: 'PENDING', child: Text('جديد')),
+            DropdownMenuItem(value: 'CONFIRMED', child: Text('مؤكد')),
+            DropdownMenuItem(value: 'PREPARING', child: Text('قيد التحضير')),
+            DropdownMenuItem(value: 'READY', child: Text('جاهز')),
+            DropdownMenuItem(value: 'DELIVERED', child: Text('تم التوصيل')),
+            DropdownMenuItem(value: 'CANCELLED', child: Text('ملغي')),
+          ],
+          onChanged: (value) => setState(() => _orderStatus = value ?? 'ALL'),
+        ),
+      ),
+      Expanded(
+        child: orders.isEmpty
+            ? const Center(child: Text('لا توجد طلبات بهذه الحالة'))
+            : ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: orders.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (_, idx) {
+                  final order = orders[idx];
+                  return FlatCard(
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('#${order['orderNumber']} - ${order['customerName']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                            const SizedBox(height: 4),
+                            Text('${order['total']} • ${_orderStatusLabel(order['status'] ?? '')}', style: const TextStyle(color: AppPalette.surface500, fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                      if (order['status'] == 'PENDING')
+                        FlatPressButton(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          radius: 12,
+                          onTap: !_allowed('orders', 'update') ? null : () => _updateOrderStatusOptimistic(order['id'], 'CONFIRMED'),
+                          child: const Text('تأكيد', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        ),
+                    ]),
+                    onTap: () => _showOrderDetails(order),
+                  );
+                },
               ),
-              FlatPressButton(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                radius: 12,
-                onTap: !_allowed('orders', 'update')
-                    ? null
-                    : () =>
-                        _updateOrderStatusOptimistic(order['id'], 'CONFIRMED'),
-                child: const Text('تأكيد',
-                    style: TextStyle(color: Colors.white, fontSize: 12)),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+      ),
+    ]);
   }
 
   Widget _buildCatalogTab() {
@@ -376,26 +415,74 @@ class _StoreShellState extends ConsumerState<StoreShell> {
     );
   }
 
-  Widget _buildSettingsTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        FlatPressButton(
-          backgroundColor: AppPalette.error50,
-          borderColor: AppPalette.error600.withValues(alpha: 0.25),
-          onTap: () => ref.read(authProvider.notifier).logout(),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.logout_rounded, color: AppPalette.error600, size: 18),
-              SizedBox(width: 8),
-              Text('تسجيل الخروج',
-                  style: TextStyle(
-                      color: AppPalette.error600, fontWeight: FontWeight.w600)),
-            ],
+  Future<void> _showOrderDetails(Map<String, dynamic> summary) async {
+    try {
+      final response = await ref.read(apiClientProvider).dio.get('/store/orders/${summary['id']}');
+      final order = Map<String, dynamic>.from(response.data['data']);
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text('طلب #${order['orderNumber']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                Text('العميل: ${order['customerName'] ?? '-'}'),
+                Text('الهاتف: ${order['customerPhone'] ?? '-'}'),
+                Text('العنوان: ${order['customerAddress'] ?? '-'}'),
+                Text('الحالة: ${order['status'] ?? '-'} • الدفع: ${order['paymentStatus'] ?? '-'}'),
+                if ((order['notes'] ?? '').toString().isNotEmpty) Text('ملاحظات: ${order['notes']}'),
+                const Divider(height: 24),
+                for (final item in (order['items'] as List? ?? const []))
+                  ListTile(contentPadding: EdgeInsets.zero, title: Text('${item['quantity']} × ${item['name']}'), subtitle: Text('${item['price']}')),
+                Text('الإجمالي: ${order['total'] ?? summary['total']} • التوصيل: ${order['deliveryFee'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                if (_allowed('orders', 'update')) Wrap(spacing: 8, children: [
+                  for (final status in const ['CONFIRMED', 'PREPARING', 'READY', 'DELIVERED', 'CANCELLED'])
+                    if (status != order['status']) OutlinedButton(onPressed: () async { Navigator.pop(context); await _updateOrderStatusOptimistic(order['id'], status); }, child: Text(_orderStatusLabel(status))),
+                ]),
+                if (_allowed('orders', 'update')) ...[
+                  const SizedBox(height: 12),
+                  const Text('حالة الدفع', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Wrap(spacing: 8, children: [
+                    for (final status in const ['CONFIRMED', 'FAILED'])
+                      OutlinedButton(
+                        onPressed: status == order['paymentStatus'] ? null : () async {
+                          Navigator.pop(context);
+                          await _updateOrderPaymentStatus(order['id'], status);
+                        },
+                        child: Text(status == 'CONFIRMED' ? 'تأكيد الدفع' : 'تعذّر الدفع'),
+                      ),
+                  ]),
+                ],
+              ]),
+            ),
           ),
         ),
-      ],
-    );
+      );
+    } on DioException {
+      if (mounted) _notice('تعذر تحميل تفاصيل الطلب');
+    }
+  }
+
+  String _orderStatusLabel(String status) => switch (status) {
+        'CONFIRMED' => 'تأكيد',
+        'PREPARING' => 'قيد التحضير',
+        'READY' => 'جاهز',
+        'DELIVERED' => 'تم التوصيل',
+        'CANCELLED' => 'إلغاء',
+        _ => status,
+      };
+
+  Future<void> _updateOrderPaymentStatus(String orderId, String paymentStatus) async {
+    try {
+      await ref.read(apiClientProvider).dio.patch('/store/orders/$orderId', data: {'paymentStatus': paymentStatus});
+      await _syncInBackground();
+    } on DioException {
+      if (mounted) _notice('تعذر تحديث حالة الدفع');
+    }
   }
 }
